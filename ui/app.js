@@ -11023,11 +11023,6 @@
     {id: 'bigtyres', name: 'Giant tyres', what: 'The Blast’s huge tyres (tyres can glitch like the monster truck did)', from: '194c4397', slots: {tyres: '9cd63c42'}},
     {id: 'wasteland', name: 'Wastelander tyres', what: 'The Wastelander’s giant tyres (may glitch)', from: '8e08ec82', slots: {tyres: 'c81d4e5b'}},
     {id: 'wheelchair', name: 'Wheelchair wheels', what: 'The wheelchair’s wheels as tyres. Why not', from: 'b9c8d333', slots: {tyres: '6d37131e'}},
-    // MY MODS: PERFORMANCE (engine and brake rows, the item a car class's top upgrade uses; untested on a PS5)
-    {id: 'supereng', name: 'Supercar engine', what: 'The engine upgrade the Thrax, Zorrusso, Tempesta and other supercars use, swapped in for this car’s own (test: faster or ignored?)', from: '3e3d1f59',
-      perf: {rows: [{item: 'e76c57be', slot: 'engine'}], put: ['05f7b77f']}},
-    {id: 'sportbrakes', name: 'Sport brakes', what: 'The sport brake discs supercars use (vehiclemod_brakedisc_sport_002)', from: '3e3d1f59',
-      perf: {rows: [{item: '4b8259f1', slot: 'brakediscs'}], put: []}},
     {id: 'insane', name: 'INSANE (all at once)', what: 'Tank turret + cement mixer + blower + sprayer arms + boat motors', from: '2ea68690', combo: ['tankgun', 'mixer', 'blower', 'sprayer', 'boatmotor']},
   ];
   const pmPresetOn = (set, p) => { if (p.perf) return !!set[`perf:${p.id}`]; if (p.combo) return p.combo.every(id => { const q = PM_PRESETS.find(x => x.id === id); return q && pmPresetOn(set, q); }); const d = pmGarage()[p.from]; if (!d) return false;

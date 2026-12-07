@@ -6,8 +6,8 @@ It is not the official Save Garage; NotHGM does not make, check or support it. E
 **My Mods** in the app.
 
 **Keep a backup of your save. These edits are experimental.** Tested on a PS5: tow rigs (they really tow), derby
-parts and police kits on other cars. The monster truck look glitches. Engine swaps and liveries from other cars
-have not been tested in game yet.
+parts and police kits on other cars. The monster truck look glitches. Liveries from other cars have not been
+tested in game yet.
 
 ## Download
 
@@ -28,9 +28,7 @@ update would replace it and remove My Mods.
    *Cement mixer*, *Tank turret*, *Digger arm*, *Helicopter rotor*, *Boat motors*, *Giant tyres*, *INSANE (all at once)*.
 6. **Liveries from every car**: open that section and click any car's livery to paint it on yours (it is made for its
    own car, so it can look stretched).
-7. **Performance (untested)**: *Supercar engine* puts a supercar's engine upgrade on any car, bike included;
-   *Sport brakes* the sport brake discs.
-8. Click **Save edits to this save**, then **Send** the save back to the PS5 as usual. Load the save in the game and look in
+7. Click **Save edits to this save**, then **Send** the save back to the PS5 as usual. Load the save in the game and look in
    your garage.
 
 ### Good to know
@@ -48,7 +46,7 @@ update would replace it and remove My Mods.
 
 ## What changed in the code
 
-`engine/garage.py` (part swaps, engine/brake rows, parked cars from street records editable),
+`engine/garage.py` (part swaps, parked cars from street records editable),
 `engine/app.py` (reload without restart, original-save lookup for Start fresh, reopen last download, updates off),
 `ui/app.js`, `ui/garage3d.js`, `ui/viewer3d.js`, `ui/styles.css` (the panel, presets, 3D preview, slot names).
 
