@@ -8310,6 +8310,8 @@
       for (const mv of e.moves || []) if (mv?.key && mv?.to) { g.moves = g.moves.filter(x => x.key !== String(mv.key)); g.moves.push({key: String(mv.key), to: String(mv.to)}); }
       // a parked car on or off its police spec (garage.py POLICE SPEC, #155)
       for (const x of e.specs || []) if (/^[0-9a-f]{8}$/.test(String(x?.key)) && typeof x.police === 'boolean') g.specs[x.key] = x.police;
+      // MY MODS: the part swaps saved before (start fresh, merges, liveries) come back too, so a reopened save shows what was written
+      for (const x of e.partSwaps || []) if (/^[0-9a-f]{8}$/.test(String(x?.key))) g.swaps[x.key] = {saved: {clean: true, saved: true, from: '', put: [...(x.put || [])], drop: [...(x.drop || [])], ...(x.rows?.length ? {rows: x.rows} : {})}};
     }
     for (const a of Object.values(g.add)) if (!a.edition && !a.spot) had[a.model] = (had[a.model] || 0) + 1;
     for (const a of e.add || []) {
@@ -10906,7 +10908,36 @@
     all[car.v.key] = m;
     try { localStorage.setItem('mm-saved', JSON.stringify(all)); } catch { /* full or private */ }
   }
-  function mmSaved(car) {
+  function mmDonors() {
+    if (MM_WORD_DONOR) return MM_WORD_DONOR;
+    MM_WORD_DONOR = new Map();
+    for (const [h, d] of Object.entries(pmGarage())) {
+      for (const w of Object.keys(d.mods || {})) if (!MM_WORD_DONOR.has(w)) MM_WORD_DONOR.set(w, h);
+      for (const w of Object.keys(d.decals || {})) if (!MM_WORD_DONOR.has(w)) MM_WORD_DONOR.set(w, h);
+    }
+    return MM_WORD_DONOR;
+  }
+  // a part a saved swap put on: drawn from the car that has it
+  function mmFind(car, w) {
+    const G = pmGarage(), h = mmDonors().get(w), d = h && G[h];
+    if (!d || h === car.model) return null;
+    const slot = d.mods?.[w]?.slot || d.decals?.[w]?.slot;
+    return slot ? {from: h, slot, part: w, saved: true} : null;
+  }
+  // MY MODS: LEFTOVERS. Each car's part words before My Mods first wrote a part swap (engine mm_base_words, all the
+  // downloads made before then): a part of another car in the record now that wasn't there then is one a merge left
+  const MM_BASE = {};
+  function mmBase(file) {
+    const B = MM_BASE[file];
+    if (B && B !== 'busy') return B;
+    if (!B && file) {
+      MM_BASE[file] = 'busy';
+      api('/api/mymods/origwords?file=' + encodeURIComponent(file)).then(r => { MM_BASE[file] = r?.base || {}; geRefresh(); }).catch(() => { delete MM_BASE[file]; });
+    }
+    return null;
+  }
+  const MM_KEEP_SLOTS = new Set(['rims', 'tyres', 'tyres_rear', 'rims_rear']);
+  function mmSaved(car, file) {
     if (car?.kind !== 'car') return [];
     const words = car.v.mods?.words || [], gv = m3dFor('vehicle', car.model)?.garage, G = pmGarage();
     if (!words.length || !gv || !G) return [];
@@ -10920,8 +10951,15 @@
     const own = new Set([...Object.keys(gv.mods || {}), ...Object.keys(gv.decals || {})]);
     for (const c of Object.values(gv.configs || {})) { for (const w of c.parts || []) own.add(w); for (const w of Object.values(c.slots || {})) if (w) own.add(w); }
     const out = [], ok = {...(MM_SEED[car.v.key] || {}), ...(mmKept()[car.v.key] || {})};
+    const base = file ? mmBase(file) : null, was = base ? new Set(base[car.v.key] || []) : null, SL = S.models3d?.manifest?.mod_slots || {};
+    const putNow = file ? new Set(Object.values(pmStore(file, car)).flatMap(m => m.put || [])) : new Set();
     for (const w of words) {
-      if (own.has(w) || !(w in ok)) continue;
+      if (own.has(w) || PM_NEVER.has(w) || putNow.has(w)) continue;
+      if (!(w in ok)) {
+        if (!was || was.has(w) || !MM_WORD_DONOR.has(w)) continue;
+        const hd = G[MM_WORD_DONOR.get(w)], sl = hd?.mods?.[w]?.slot || hd?.decals?.[w]?.slot;
+        if (!sl || MM_KEEP_SLOTS.has(SL[sl] || sl)) continue;
+      }
       const h = ok[w] && G[ok[w]]?.mods?.[w] ? ok[w] : MM_WORD_DONOR.get(w), d = h && G[h];
       if (!d || h === car.model) continue;
       const slot = d.mods?.[w]?.slot || d.decals?.[w]?.slot;
@@ -10933,7 +10971,8 @@
     if (!file || !car) return [];
     const mine = Object.values(pmStore(file, car)).filter(m => !m.clean && !m.perf && !m.test && !m.hidden && !m.gone);
     const off = new Set(Object.values(pmStore(file, car)).flatMap(m => [...(m.put || []), ...(m.drop || []), ...(m.goneW || []), ...(m.offW || [])]));
-    return [...mine, ...mmSaved(car).filter(m => !off.has(m.part))];
+    const kept = car.kind === 'car' && pmGarage() ? Object.values(pmStore(file, car)).filter(m => m.saved && !m.hidden && !m.gone).flatMap(m => (m.put || []).map(w => mmFind(car, w)).filter(Boolean)) : [];
+    return [...mine, ...kept, ...mmSaved(car, file).filter(m => !off.has(m.part))];
   };
   function pmAsm(file, car, src, tier, view) {
     const merges = pmList(file, car);
@@ -10973,7 +11012,7 @@
       const own = pmOwnWords(file, v.model), W = new Set(was), N = new Set(now);
       // what this session's edits added that isn't the car's own part, and the car's own parts they took out; MY MODS:
       // and every part My Mods wrote in an earlier save (mmSaved), so start fresh clears those too
-      const old = mmSaved({kind: 'car', v, model: v.model}).map(m => m.part);
+      const old = mmSaved({kind: 'car', v, model: v.model}, file).map(m => m.part);
       const drop = [...new Set([...now.filter(w => !W.has(w) && !own.has(w) && !PM_NEVER.has(w)), ...old.filter(w => !own.has(w) && !PM_NEVER.has(w))])];
       const put = [...new Set(was.filter(w => !N.has(w) && own.has(w)))];
       if (!drop.length && !put.length) continue;
@@ -10985,6 +11024,26 @@
             : 'My Mods: start fresh\n\nNo car holds parts from other cars. Every pick waiting to be saved was cleared.');
   }
 
+  async function pmLeftoversAll(s) {
+    const file = s.file;
+    let r;
+    try { r = await api('/api/mymods/origwords?file=' + encodeURIComponent(file)); } catch { alert('My Mods: could not read the earlier downloads.'); return; }
+    MM_BASE[file] = r?.base || {};
+    const g = gaDraft(file), names = [];
+    let n = 0;
+    for (const v of S.garage[file]?.vehicles || []) {
+      if (!v.modEdit || !v.key) continue;
+      const car = {kind: 'car', v, model: v.model}, set = g.swaps[v.key] || {};
+      const off = new Set(Object.values(set).flatMap(m => [...(m.drop || []), ...(m.put || [])]));
+      const drop = mmSaved(car, file).map(m => m.part).filter(w => !off.has(w));
+      if (!drop.length) continue;
+      const e = (g.swaps[v.key] ||= {}).leftover ||= {clean: true, leftover: true, from: '', put: [], drop: []};
+      for (const w of drop) if (!e.drop.includes(w)) e.drop.push(w);
+      n += drop.length; names.push(`${gaIndex(S.garage[file]).byId.get(v.model)?.name || v.model}: ${drop.length}`);
+    }
+    gaTidy(file); renderPending(); geRefresh();
+    alert(n ? `My Mods: leftovers\n\n${n} parts from other cars come off:\n${names.join('\n')}\n\nYour liveries and picks stay. Click "Save edits" to write it.` : 'My Mods: no leftovers found. Every part from another car is one you put on, or one the car had before My Mods.');
+  }
   function pmRequest(g) {
     return Object.entries(g.swaps || {}).map(([key, set]) => {
       const put = [], drop = [], rows = {};
@@ -11379,15 +11438,19 @@
     if (mode === 'liv') return pmLiveries(s, car, nm, true);
     if (mode === 'more') {
       const list = Object.entries(set).map(([k, m]) => m.perf ? `<li>${esc(m.name)} (performance) <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Take off</button></li>`
+        : m.leftover ? `<li>Leftovers from earlier merges: ${m.drop.length} parts come off when you save <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Keep them</button></li>`
+        : m.saved ? `<li>Saved before: ${m.put?.length || 0} parts on, ${m.drop?.length || 0} off <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Undo</button></li>`
         : m.clean ? `<li>Start fresh: ${m.drop.length} parts from other cars come off${m.put?.length ? `, ${m.put.length} of its own back` : ''} when you save <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Keep them</button></li>`
         : m.test ? `<li>Test: <code>${esc(m.name)}</code></li>`
         : `<li><span data-no-i18n>${esc(nm(m.from))}</span>: ${esc(m.kit != null ? `lights, siren and extras ${m.kit}` : G3D_MOD_SYNC.slotLabel(G[m.from], m.slot))} <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Take off</button></li>`).join('');
       return `${mmTryBox(s, car)}
         <section class="mm-card"><h5 class="ga3-pgroup-h">${ic('check')}<span>Everything from My Mods on this car</span></h5>
           ${list ? `<ul class="pm-list">${list}</ul><button type="button" class="btn small quiet" data-act="pm-clear">${ic('restore')}Take them all off this car</button>` : '<p class="ge-fine">Nothing yet.</p>'}
-          ${(() => { const sv = pmList(s.file, car).filter(m => m.saved); return sv.length ? `<p class="ge-fine">Already in the save from before: ${sv.length} ${sv.length === 1 ? 'part' : 'parts'} from ${[...new Set(sv.map(m => pmGarage()[m.from]?.name || m.from))].map(esc).join(', ')} (shown in 3D). <b>Start fresh</b> below takes them off when you save.</p>` : ''; })()}</section>
+          ${(() => { const sv = pmList(s.file, car).filter(m => m.saved && !Object.values(pmStore(s.file, car)).some(e => (e.put || []).includes(m.part))); return sv.length ? `<p class="ge-fine">Already in the save from before (shown in 3D):</p><ul class="pm-list">${sv.map(m => `<li><span data-no-i18n>${esc(pmGarage()[m.from]?.name || m.from)}</span>: ${esc(G3D_MOD_SYNC.slotLabel(pmGarage()[m.from], m.slot))} <button type="button" class="btn small quiet" data-act="pm-offsaved" data-w="${m.part}">${ic('trash')}Take off</button></li>`).join('')}</ul><button type="button" class="btn small quiet" data-act="pm-offsaved" data-w="${sv.map(m => m.part).join(',')}">${ic('restore')}Take all ${sv.length} off this car</button>` : ''; })()}</section>
         <section class="mm-card"><h5 class="ga3-pgroup-h">${ic('restore')}<span>Start fresh</span></h5><p class="ge-fine">Takes every part from other cars off every car in the save (compared with the save as downloaded).</p>
-          <button type="button" class="btn small" data-act="pm-cleanall">${ic('restore')}Start fresh: ALL cars</button></section>
+          <button type="button" class="btn small" data-act="pm-cleanall">${ic('restore')}Start fresh: ALL cars</button>
+          <p class="ge-fine">Or only the leftovers: parts from other cars still in the save that no edit takes off (an earlier merge saved in the game). Keeps your liveries and everything you put on.</p>
+          <button type="button" class="btn small" data-act="pm-leftovers">${ic('trash')}Remove leftovers: ALL cars</button></section>
         <p class="ge-fine">${esc(PM_MINE)} A part takes the place of this car’s own part in the same slot. In 3D a part from another car is moved onto this car’s body; in the game the car places it itself.</p>`;
     }
     const rows = d ? G3D_MOD_SYNC.donorSlots(d).map(x => {
@@ -11478,6 +11541,12 @@
     }
     if (b.dataset.act === 'pm-edit') { MMT.tab = 'quick'; MMT.open = b.dataset.id; MMT.y.quick = 0; try { localStorage.setItem('mm-tab', 'quick'); } catch { /* private mode */ } geRefresh(); return; }
     if (b.dataset.act === 'pm-cat') { MMT.cat = b.dataset.cat; MMT.y.quick = 0; geRefresh(); return; }
+    if (b.dataset.act === 'pm-offsaved') {
+      const st = pmStore(s.file, car, true), e = st.leftover ||= {clean: true, leftover: true, from: '', put: [], drop: []};
+      for (const w of (b.dataset.w || '').split(',')) if (/^[0-9a-f]{8}$/.test(w) && !e.drop.includes(w)) e.drop.push(w);
+      pmAfter(s, car); return;
+    }
+    if (b.dataset.act === 'pm-leftovers') { pmLeftoversAll(s); return; }
     if (b.dataset.act === 'pm-cleanall') { if (confirm('My Mods: take every part from other cars off ALL your cars, and clear every pick waiting to be saved?')) pmCleanAll(s); return; }
     if (b.dataset.act === 'pm-try') {
       const v = (main.querySelector('[data-mm-try]')?.value || '').trim();

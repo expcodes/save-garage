@@ -41,7 +41,12 @@ update would replace it and remove My Mods.
   record. Park it in a garage, download again, try again.
 - **Start fresh** (More tab): takes every part from other cars off every car in the save: this session's, and the
   ones My Mods saved before on this PC.
-- **After a restart** the 3D view still shows the parts My Mods put on and saved (on this PC).
+- **After a restart** your saved part changes come back as they were (More tab: "Saved before"), so saving
+  another edit keeps them.
+- **Parts from an old save** (put on, saved, played in game, downloaded again): the More tab lists them under
+  "Already in the save from before", each with **Take off**. **Remove leftovers: ALL cars** takes off every one of
+  them on every car and keeps your liveries and the parts you put on now. It compares each car with your downloads
+  from before you first used My Mods on this PC (the first time takes a few seconds). Rims and tyres are kept.
 - **F5 / the refresh button** reloads the page and keeps your unsaved edits.
 - **No new download every time**: Save Garage reopens your last download when it starts, even after you sent it
   back. Sending it puts that copy back on the PS5, so anything you did in game since the last send is lost
