@@ -6,7 +6,7 @@ It is not the official Save Garage; NotHGM does not make, check or support it. E
 **My Mods** in the app.
 
 **Keep a backup of your save. These edits are experimental.** Tested on a PS5: tow rigs (they really tow), derby
-parts and police kits on other cars. The monster truck look glitches. Liveries from other cars have not been
+parts and police kits on other cars. Liveries from other cars have not been
 tested in game yet.
 
 ## Download
