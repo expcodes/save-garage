@@ -19,15 +19,19 @@ update would replace it and remove My Mods.
 
 1. **Get your save** the normal way (Download page, from your PS5). Park the car you want to change in a garage
    first: only parked cars can be written.
-2. Open **Garage**, pick your car, open its **Mod shop**. Scroll to **Parts from other cars (My Mods)**.
-3. **Pick a donor.** Type in the search box: a car name (`Buffalo`, `Flatbed`), or a part (`tow hook`, `light bar`,
-   `rotor`, `digger`, `wheels`). Click a donor car's tile.
-4. **Take parts.** Each slot of the donor shows its parts as tiles. Click one to put it on your car; click again to
-   take it off. The 3D view on the right shows the result straight away (drag to turn it).
-5. **Or use a preset**: one click for a whole look, for example *Tow truck*, *Big tow truck*, *Police car*,
-   *Cement mixer*, *Tank turret*, *Digger arm*, *Helicopter rotor*, *Boat motors*, *Giant tyres*, *INSANE (all at once)*.
-6. **Liveries from every car**: open that section and click any car's livery to paint it on yours (it is made for its
-   own car, so it can look stretched).
+2. Open **Garage**, pick your car, open its **Mod shop**. The **Workbench** (My Mods) sits beside the 3D view with
+   tabs: **Quick looks**, **Other cars**, **Own parts**, **Liveries**, **Paint, plate** and **More**. Only the open tab
+   scrolls; the 3D view stays in sight.
+3. **Quick looks**: one click for a whole look, sorted by kind (work trucks, police, off-road, fun ...). For example
+   *Tow truck*, *Police car*, *Cement mixer*, *Tank turret*, *Helicopter rotor*, and the extras you buy in the game's mod
+   shops: **snorkels**, **smoke stacks**, **searchlights**, beacons, bed lights, spare wheels. Click it again to take it off.
+4. **See and change a look**: every look that's on is listed at the top of Quick looks (or click its name above the 3D
+   view). Open it to see each part: 👁 hides one so you can spot it in 3D, ✕ removes it from the look.
+5. **Click a part in 3D**: parts from other cars glow yellow under the pointer; click one to **Hide** or **Remove** it.
+   **Parts only** hides your car so you can reach every part.
+6. **Other cars**: search a car name (`Buffalo`, `Flatbed`) or a part (`tow hook`, `light bar`, `wheels`), pick a donor
+   and click its parts. **Liveries**: any car's livery, plus **standout looks**: the stickers of the game's standout
+   cars, with the real standout picture where there is one. **Randomize** above the 3D view rolls a random look.
 7. Click **Save edits to this save**, then **Send** the save back to the PS5 as usual. Load the save in the game and look in
    your garage.
 
@@ -35,8 +39,9 @@ update would replace it and remove My Mods.
 
 - **Can't be saved?** A red box in the panel says why: the car isn't parked, or it is shared with another save
   record. Park it in a garage, download again, try again.
-- **Start fresh**: the *Start fresh: take parts from other cars off ALL cars* button takes every added part off every car in the save (it
-  compares with the save as it was downloaded).
+- **Start fresh** (More tab): takes every part from other cars off every car in the save: this session's, and the
+  ones My Mods saved before on this PC.
+- **After a restart** the 3D view still shows the parts My Mods put on and saved (on this PC).
 - **F5 / the refresh button** reloads the page and keeps your unsaved edits.
 - **No new download every time**: Save Garage reopens your last download when it starts, even after you sent it
   back. Sending it puts that copy back on the PS5, so anything you did in game since the last send is lost

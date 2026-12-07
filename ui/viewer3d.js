@@ -146,12 +146,33 @@ async function download(src, {onProgress, signal} = {}) {
 }
 
 const disposeTree = root => root?.traverse(o => {
-  if (o.geometry) o.geometry.dispose();
+  if (o.geometry && !o.geometry.userData?.sgCached) o.geometry.dispose();
   for (const m of [].concat(o.material || [])) {
-    for (const v of Object.values(m)) if (v && v.isTexture) v.dispose();
+    for (const v of Object.values(m)) if (v && v.isTexture && !v.userData?.sgCached) v.dispose();
     m.dispose();
   }
 });
+// MY MODS: FAST 3D. A car part file is read once: the ready model is kept and each new load gets a copy that shares
+// its shapes and pictures (own materials), so putting a part on or off no longer re-reads every file of the car
+const sceneCache = new Map(), SCENE_MAX = 160;
+const boxCache = new Map();
+function keepScene(key, obj) {
+  obj.traverse(o => {
+    if (o.geometry) { o.geometry.userData.sgCached = true; }
+    for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture) v.userData.sgCached = true;
+  });
+  sceneCache.set(key, obj);
+  while (sceneCache.size > SCENE_MAX) {
+    const [k, old] = sceneCache.entries().next().value;
+    sceneCache.delete(k);
+    old.traverse(o => { if (o.geometry) { delete o.geometry.userData.sgCached; o.geometry.dispose(); } for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture) { delete v.userData.sgCached; v.dispose(); } });
+  }
+}
+function copyScene(obj) {
+  const c = obj.clone(true);
+  c.traverse(o => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); });
+  return c;
+}
 const meshesOf = root => { const out = []; root?.traverse(o => { if (o.isMesh) out.push(o); }); return out; };
 const matName = m => String(m?.name || '');
 // each mesh its own materials, so a tint or a paint never reaches another piece that shared one
@@ -364,6 +385,20 @@ export class Viewer {
     return this.prepare(gltf.scene);
   }
   async open(src, opts) { return this.parse(await fetchModel(src, opts), {meshopt: !!src?.meshopt}); }
+  async openKept(src, opts = {}) {
+    if (src instanceof ArrayBuffer || !src?.url) return this.open(src, opts);
+    const key = new URL(src.url, location.href).href + (src.meshopt ? '#m' : '');
+    let t = sceneCache.get(key);
+    if (t) { sceneCache.delete(key); sceneCache.set(key, t); opts.onProgress?.(src.size || 1, src.size || 1); }
+    else {
+      let p = this.sgPending?.get(key);
+      if (!p) { (this.sgPending ||= new Map()).set(key, p = this.open(src, opts).finally(() => this.sgPending.delete(key))); }
+      t = await p;
+      if (!sceneCache.has(key)) keepScene(key, t);
+      t = sceneCache.get(key) || t;
+    }
+    return copyScene(t);
+  }
   // shadows, sharper textures at an angle, and the room's light on every material. Strand hair (line segments, one
   // pixel wide in WebGL) becomes strands of a real width, with the file's own colours
   prepare(obj) {
@@ -416,7 +451,7 @@ export class Viewer {
   clear() {
     for (const c of [...this.root.children]) { this.root.remove(c); disposeTree(c); }
     this.slots.clear(); this.parts.clear();
-    this.base = null; this.vehicle = null; this.lit = null;
+    this.base = null; this.vehicle = null; this.lit = null; this.mmHov = null;
   }
 
   async show(src, opts) {
@@ -1171,7 +1206,7 @@ export class Showroom extends Viewer {
     const worker = async () => {
       while (next < files.length) {
         const i = next++;
-        objs[i] = await this.open(files[i].src, {signal, onProgress: g => { got[i] = g; prog(); }});
+        objs[i] = await this.openKept(files[i].src, {signal, onProgress: g => { got[i] = g; prog(); }});
         if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
       }
     };
@@ -1179,13 +1214,16 @@ export class Showroom extends Viewer {
     catch (e) { for (const o of objs) if (o) disposeTree(o); throw e; }
     const car = new THREE.Group();
     car.name = 'vehicle';
-    objs.forEach((o, i) => { o.userData.sgSiren = !!files[i].siren; o.userData.sgRole = files[i].role || (i ? 'part' : 'body'); o.userData.sgForeign = !!files[i].fit; car.add(o); });
+    objs.forEach((o, i) => { o.userData.sgSiren = !!files[i].siren; o.userData.sgRole = files[i].role || (i ? 'part' : 'body'); o.userData.sgForeign = !!files[i].fit; o.userData.mm = files[i].mm || null; car.add(o); });
     // body geometry this configuration leaves out (three.js names a node without [ ] . : /)
     const hide = new Set(hidden.map(n => THREE.PropertyBinding.sanitizeNodeName(String(n))));
     if (hide.size) car.traverse(o => { if (hide.has(o.name)) o.visible = false; });
     for (const o of unattached(car)) o.visible = false;
     const view = keepView && this.vehicle ? {t: this.controls.target.clone(), p: this.camera.position.clone(), home: this.home} : null;
     this.setSirens(false);
+    // MY MODS: FAST 3D. The old car is let go only after the new one is drawn, so its shaders are reused, not built again
+    const oldKids = [...this.root.children];
+    for (const c of oldKids) this.root.remove(c);
     this.clear();
     this.root.add(car);
     this.vehicle = {root: car, paint: ['#paint'], colour: null};
@@ -1198,6 +1236,7 @@ export class Showroom extends Viewer {
     this.stage();
     this.findSirens();
     this.tick();
+    for (const c of oldKids) disposeTree(c);
     return car;
   }
   // MY MODS: PART MERGE (garage3d.js mergeAssembly). Files marked fit come from another car's model, in that car's
@@ -1215,7 +1254,10 @@ export class Showroom extends Viewer {
     for (const f of files) {
       if (!f.fit?.body?.length || boxes.has(f.fit.key) || f.fit.kind === 'wheel') continue;
       const b = new THREE.Box3();
-      for (const src of f.fit.body) { const o = await this.open(src, {signal}); b.union(box(o)); disposeTree(o); }
+      const bk = f.fit.body.map(x => x?.url || '').join('|');
+      if (boxCache.has(bk)) { boxes.set(f.fit.key, boxCache.get(bk).clone()); continue; }
+      for (const src of f.fit.body) { const o = await this.openKept(src, {signal}); b.union(box(o)); disposeTree(o); }
+      boxCache.set(bk, b.clone());
       boxes.set(f.fit.key, b);
     }
     // the car's own tyres' lowest point (the ground), to lift the car onto bigger tyres from another car
@@ -1497,6 +1539,68 @@ export class Showroom extends Viewer {
     this.raf = requestAnimationFrame(step);
   }
   // window tint, shown only (the game's five: stock, light smoke, dark smoke, limo, pure black): the glass dress() marked
+  // MY MODS: only the parts from other cars on show (the car's own body, wheels and parts hidden), and the part under
+  // a click: {mm: {from, kit|slot, w}} for a part from another car, {own: true} for the car's own, else null
+  mmSolo(on) {
+    const car = this.vehicle?.root;
+    this.mmSoloOn = !!on;
+    if (!car) return;
+    for (const o of car.children) {
+      if (o.userData.sgForeign) continue;
+      if (o.userData.mmVis === undefined) o.userData.mmVis = o.visible;
+      o.visible = on ? false : o.userData.mmVis;
+    }
+    this.render();
+  }
+  mmPick(x, y) {
+    const o = this.mmTop(x, y);
+    if (!o) return null;
+    if (o.userData.sgForeign) return {mm: o.userData.mm};
+    return {own: true};
+  }
+  // MY MODS: HOVER. The part from another car under the pointer glows yellow; the car's own parts do not
+  mmHover(x, y) {
+    let o = x == null ? null : this.mmTop(x, y);
+    if (o && !o.userData.sgForeign) o = null;
+    if (o === this.mmHov) return;
+    const off = this.mmHov;
+    if (off) off.traverse(m => { for (const mt of [].concat(m.material || [])) if (mt.userData.mmE) { mt.emissive.copy(mt.userData.mmE); mt.emissiveIntensity = mt.userData.mmI; delete mt.userData.mmE; } });
+    this.mmHov = o;
+    if (o) o.traverse(m => { if (!m.isMesh) return; for (const mt of [].concat(m.material || [])) if (mt.emissive && !mt.userData.mmE) { mt.userData.mmE = mt.emissive.clone(); mt.userData.mmI = mt.emissiveIntensity; mt.emissive.set(0xffc400); mt.emissiveIntensity = 0.85; } });
+    this.render();
+  }
+  mmTop(x, y) {
+    const car = this.vehicle?.root;
+    if (!car) return null;
+    const r = this.renderer.domElement.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), this.camera);
+    // MY MODS: FAST PICK. Only shown meshes, nearest box first, and stop once a box lies behind the best hit (a whole
+    // car of triangles was tested before, which took seconds)
+    const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+    car.updateMatrixWorld(true);
+    const cand = [], bx = new THREE.Box3(), at = new THREE.Vector3();
+    car.traverse(o => {
+      if (!o.isMesh || !o.geometry) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      bx.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      const p = ray.ray.intersectBox(bx, at);
+      if (p) cand.push({o, d: p.distanceTo(ray.ray.origin)});
+    });
+    cand.sort((a, b) => a.d - b.d);
+    let best = null;
+    for (const c of cand) {
+      if (best && c.d > best.distance) break;
+      if (!shown(c.o)) continue;
+      const h = ray.intersectObject(c.o, false)[0];
+      if (h && (!best || h.distance < best.distance)) best = h;
+    }
+    if (!best) return null;
+    let o = best.object;
+    while (o && o.parent !== car) o = o.parent;
+    return o || null;
+  }
   setWindowTint(level = 0, draw = true) {
     if (!this.vehicle) return;
     const k = [0, 0.3, 0.55, 0.75, 0.9][Math.max(0, Math.min(4, level | 0))];

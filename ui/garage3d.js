@@ -272,11 +272,12 @@ export function mergeAssembly(asm, v, n, mods, merges, garage, tier = 'web') {
     if (m.kit != null) {
       const kit = donorKits(d).find(k => k.cfg === String(m.kit));
       // each kit piece placed on its own (a light bar on the roof, lamps in the grille), not the kit as one block
-      if (kit) add = kit.pieces.map(k => ({src: srcOfPiece(d, k), siren: true, role: 'part', fit: {...fit('part'), group: `${group}:${k}`}}));
+      const offP = new Set([...(m.offW || []), ...(m.goneW || [])].flatMap(w => piecesOf(d, w)));
+      if (kit) add = kit.pieces.filter(k => !offP.has(k)).map(k => ({src: srcOfPiece(d, k), siren: true, role: 'part', fit: {...fit('part'), group: `${group}:${k}`}, mm: {from: m.from, kit: String(m.kit), w: d.tiers.web.pieces[k]?.part || ''}}));
     } else if (m.part) {
-      add = piecesOf(d, m.part).map(k => { const p = d.tiers.web.pieces[k]; return {src: srcOfPiece(d, k), siren: false, role: p?.role === 'wheel' || p?.role === 'brake' ? 'wheel' : 'part', fit: fit(p?.role === 'wheel' ? 'wheel' : 'part')}; });
+      add = piecesOf(d, m.part).map(k => { const p = d.tiers.web.pieces[k]; return {src: srcOfPiece(d, k), siren: false, role: p?.role === 'wheel' || p?.role === 'brake' ? 'wheel' : 'part', fit: fit(p?.role === 'wheel' ? 'wheel' : 'part'), mm: {from: m.from, slot: m.slot, w: m.part}}; });
       const dc = d.decals?.[m.part];
-      if (dc) add.push({src: hd && dc.hd ? dc.hd : dc.src, siren: false, role: 'decal', fit: fit('scale')});
+      if (dc) add.push({src: hd && dc.hd ? dc.hd : dc.src, siren: false, role: 'decal', fit: fit('scale'), mm: {from: m.from, slot: m.slot, w: m.part}});
       // this car's own part in that slot out; for wheels every own wheel file stays as a hidden reference
       // only the replaced part goes: a rim swap keeps the car's tyres. A rim with no known own part (the wheel files
       // aren't tied to a part) hides the car's own wheel files instead

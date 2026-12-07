@@ -5250,7 +5250,8 @@ def read(b):
                                  # GAME VARIANTS (1.54.0): a standout from the game's data, not tested on a PS5; its note,
                                  # and whether it is called with ScooterBrothers rather than driven out (oversized)
                                  'game': (mh, preset) in standout.GAME, 'note': standout.note(mh, preset),
-                                 'oversized': (mh, preset) in gvar.OVERSIZED})
+                                 'oversized': (mh, preset) in gvar.OVERSIZED,
+                                 'mmParts': ''.join('%08x' % (w & 0xffffffff) for w in (recipe.get('parts') or ()) if isinstance(w, int))})
     try:
         v = _view(s.text(SEC_INV))
         ctx = _context(s, v)

@@ -10827,17 +10827,21 @@
       <div class="ge-pick"><h4 class="ge-sec-h ga3-h" id="ge-cars-h"><span class="ga3-h-n" aria-hidden="true">1</span>Your cars</h4><ul class="ge-cars" aria-labelledby="ge-cars-h">${cards}</ul></div>
       <div class="ge-grid">
         <section class="ge-main gp-editor ge-editor" id="ge-editor" aria-labelledby="ge-ed-h">
-          <div class="gp-ed-head"><h4 class="ga-sub vh" id="ge-ed-h">3D view</h4><span class="gp-ed-name" data-no-i18n>${esc(car.label)}</span></div>
+          <div class="gp-ed-head"><h4 class="ga-sub vh" id="ge-ed-h">3D view</h4>${cars.length > 1 ? (() => { const i = cars.findIndex(c => c.id === car.id), at = k => cars[(i + k + cars.length) % cars.length].id;
+            return `<div class="mm-carsw"><button type="button" class="btn small quiet" data-act="ge-car" data-car="${esc(at(-1))}" aria-label="Previous car" title="Previous car"><span class="mm-left">${ic('arrow-right')}</span></button><select data-mm-carsel aria-label="Car to edit (My Mods)" data-no-i18n>${cars.map(c => `<option value="${esc(c.id)}"${c.id === car.id ? ' selected' : ''}>${esc(c.label)} · ${esc(c.where)}</option>`).join('')}</select><button type="button" class="btn small quiet" data-act="ge-car" data-car="${esc(at(1))}" aria-label="Next car" title="Next car">${ic('arrow-right', true)}</button><span class="mm-carsw-n">${i + 1}/${cars.length}</span></div>${mmOnCar(s, car)}`; })() : `<span class="gp-ed-name" data-no-i18n>${esc(car.label)}</span>`}</div>
           <div class="gp-stage-wrap ge-view">
             <div class="gp-stage m3d-stage" data-ge3d-host data-no-i18n tabindex="0" role="img" aria-roledescription="${esc(T('3D model'))}" aria-label="${esc(`${T('3D model')}: ${car.label}`)}" aria-describedby="ge-keys"></div>
             ${loaded || E.want ? '' : `<div class="gp-poster">${src.gv || src.one ? `<button type="button" class="btn primary" data-act="ge-load">${ic('eye')}Load the 3D view</button>
               <p class="note">${esc(`About ${M3D_MB(asm?.bytes || src.one?.size || 0)} MB`)}</p>` : `<p class="note">${srcNote}</p>`}</div>`}
+            ${mmPickBox(s, car)}
             <div class="ge-cams" role="group" aria-label="${esc(T('View controls'))}">
               ${cam('left', 'Turn left', '⟲', 'is-turn')}${cam('in', 'Zoom in', ic('plus'))}${cam('reset', 'Reset view', ic('refresh'))}${cam('out', 'Zoom out', ic('minus'))}${cam('right', 'Turn right', '⟳', 'is-turn')}
               <button type="button" data-act="ge-spin" aria-pressed="${!!vw?.spin}" ${dis} aria-label="${esc(T('Turntable'))}" title="${esc(T('Turntable'))}">${ic('refresh')}</button>
+              <button type="button" class="mm-solo" data-act="pm-solo" aria-pressed="${!!GE.solo}" ${dis} title="Show only the parts from other cars (hide this car), then click one to hide or remove it">${GE.solo ? 'Show car' : 'Parts only'}</button>
               ${vw?.hasSirens ? `<button type="button" data-act="ge-lights" aria-pressed="${!!vw.sirens.on}" ${dis} aria-label="${esc(T('Light bar'))}" title="${esc(T('Light bar'))}">${ic('sparkles')}</button>` : ''}
             </div>
           </div>
+          <p class="ge-fine mm-pick-hint">${PM_BADGE} Click a part from another car in the 3D view to hide or remove it. <b>Parts only</b> hides this car so you can reach every part.</p>
           <p class="vh" id="ge-keys">Arrow keys turn the car, plus and minus zoom.</p>
           <p class="m3d-msg ge-msg${GE.err ? ' is-err' : ''}" role="status" aria-live="polite">${esc(GE.msg)}</p>
           <div class="m3d-opts gp-opts">
@@ -10848,23 +10852,27 @@
           ${m3dWhyNote()}
           <p class="note m3d-src">${srcNote}${asm?.missing?.length ? ` <span>${esc(T(car.kind === 'model' ? 'Some parts picked have no 3D model yet, so the car is shown without them.' : 'Some parts picked have no 3D model yet, so the car is shown without them. They will still be fitted when you save.'))}</span>` : ''}</p>
         </section>
-        <div class="ge-shop ge-mods" aria-labelledby="ge-mods-h">
-          <div class="ge-shop-head"><h4 class="ga-sub ga3-h" id="ge-mods-h"><span class="ga3-h-n" aria-hidden="true">2</span>Mods and livery</h4>
-            ${nPicked ? `<button type="button" class="btn small quiet" data-act="ge-reset">${ic('restore')}Undo changes to this car</button>` : ''}</div>
+        <div class="ge-shop ge-mods mm-shop" aria-labelledby="ge-mods-h">
+          <div class="ge-shop-head"><h4 class="ga-sub" id="ge-mods-h">${PM_BADGE} Workbench</h4>
+            ${nPicked ? `<button type="button" class="btn small quiet" data-act="ge-reset">${ic('restore')}Undo own-part changes</button>` : ''}</div>
           ${pmSearchBox()}
           ${why ? ga3Problem(esc(T(why)), fix ? esc(T(fix)) : '') : ''}
-          <p class="ge-fine">One part per slot, from the game’s own parts for this model.</p>
-          ${car.kind === 'add' && canWrite ? gaSirenCtl(s.file, null, car.key, car.a) : ''}
-          ${livery.length ? `<section class="ge-sec"><h4 class="ge-sec-h">${ic('sparkles')}Livery</h4><div class="ge-slots">${livery.map(slotRow).join('')}</div></section>` : ''}
-          <section class="ge-sec"><h4 class="ge-sec-h">${ic('wrench')}Parts</h4>
-            ${!slots ? '<p class="note">Looking up this car’s mod slots…</p>' : !parts.length ? '<p class="note">The game has no mod slots for this model.</p>' : partGroups}</section>
-          ${pmPanel(s, car, src)}
-          ${sw.length ? `<section class="ge-sec"><h4 class="ge-sec-h" id="ge-paint-h">${ic('palette')}Paint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4><div role="radiogroup" aria-labelledby="ge-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw ge-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ge-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></section>` : ''}
-          <section class="ge-sec"><h4 class="ge-sec-h" id="ge-tint-h">${ic('eye')}Window tint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4>
-            <div class="ge-chips" role="radiogroup" aria-labelledby="ge-tint-h">${GE_TINTS.map((t, i) => `<button type="button" class="ge-chip" role="radio" aria-checked="${(E.tint[car.id] || 0) === i}" data-act="ge-tint" data-tint="${i}" ${dis}>${esc(T(t))}</button>`).join('')}</div></section>
-          ${plate}
-          ${details}
-          <p class="ge-fine">${esc(T(GE_EXP))} Save edits, at the bottom of the page, writes them.</p>
+          ${pmWriteNote(s, car)}
+          ${mmTabBar(s, car, nPicked)}
+          <div class="mm-pane" data-mm-pane="${esc(MMT.tab)}" role="tabpanel">${(({
+            quick: () => pmPanel(s, car, src, 'quick'),
+            donor: () => pmPanel(s, car, src, 'donor'),
+            car: () => `<p class="ge-fine">One part per slot, from the game’s own parts for this model.</p>
+              ${car.kind === 'add' && canWrite ? gaSirenCtl(s.file, null, car.key, car.a) : ''}
+              ${livery.length ? `<section class="ge-sec"><h4 class="ge-sec-h">${ic('sparkles')}Livery</h4><div class="ge-slots">${livery.map(slotRow).join('')}</div></section>` : ''}
+              ${!slots ? '<p class="note">Looking up this car’s mod slots…</p>' : !parts.length ? '<p class="note">The game has no mod slots for this model.</p>' : partGroups}`,
+            liv: () => pmPanel(s, car, src, 'liv'),
+            paint: () => `${sw.length ? `<section class="ge-sec"><h4 class="ge-sec-h" id="ge-paint-h">${ic('palette')}Paint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4><div role="radiogroup" aria-labelledby="ge-paint-h" class="gp-swatches">${sw.map((c, i) => `<button type="button" class="gp-sw ge-sw" role="radio" aria-checked="${c === paint}" tabindex="${c === paint || (!sw.includes(paint) && i === 0) ? 0 : -1}" data-act="ge-paint" data-rgb="${c}" style="--sw:${c}" aria-label="${esc(`${T('Paint colour')} ${c}`)}" title="${c}" ${dis}></button>`).join('')}</div></section>` : ''}
+              <section class="ge-sec"><h4 class="ge-sec-h" id="ge-tint-h">${ic('eye')}Window tint <span class="ge-only">${esc(T('Shown only, not written'))}</span></h4>
+                <div class="ge-chips" role="radiogroup" aria-labelledby="ge-tint-h">${GE_TINTS.map((t, i) => `<button type="button" class="ge-chip" role="radio" aria-checked="${(E.tint[car.id] || 0) === i}" data-act="ge-tint" data-tint="${i}" ${dis}>${esc(T(t))}</button>`).join('')}</div></section>
+              ${plate}`,
+            more: () => `${pmPanel(s, car, src, 'more')}${details}<p class="ge-fine">${esc(T(GE_EXP))} Save edits, at the bottom of the page, writes them.</p>`,
+          })[MMT.tab] || (() => ''))()}</div>
         </div>
       </div></div>`;
   }
@@ -10886,7 +10894,47 @@
     if (car.kind === 'car' && g.swaps[car.v.key] && !Object.keys(g.swaps[car.v.key]).length) delete g.swaps[car.v.key];
     if (E.pm?.[car.id] && !Object.keys(E.pm[car.id]).length) delete E.pm[car.id];
   }
-  const pmList = (file, car) => file && car ? Object.values(pmStore(file, car)).filter(m => !m.clean && !m.perf) : [];
+  // MY MODS: PARTS ALREADY IN THE SAVE. A written car's record words that belong to another car (a snorkel put on and
+  // saved) are drawn in 3D too after a restart: each found in the donor that has it. Shown only, never written again
+  let MM_WORD_DONOR = null, MM_SEED = {};
+  const mmKept = () => { try { return JSON.parse(localStorage.getItem('mm-saved') || '{}'); } catch { return {}; } };
+  // what My Mods put on a car (word -> the car it came from), kept so the 3D view can draw it once it is in the save
+  function mmKeep(file, car) {
+    if (car?.kind !== 'car') return;
+    const all = mmKept(), m = all[car.v.key] || {};
+    for (const e of Object.values(pmStore(file, car))) for (const w of e.put || []) if (e.from) m[w] = e.from;
+    all[car.v.key] = m;
+    try { localStorage.setItem('mm-saved', JSON.stringify(all)); } catch { /* full or private */ }
+  }
+  function mmSaved(car) {
+    if (car?.kind !== 'car') return [];
+    const words = car.v.mods?.words || [], gv = m3dFor('vehicle', car.model)?.garage, G = pmGarage();
+    if (!words.length || !gv || !G) return [];
+    if (!MM_WORD_DONOR) {
+      MM_WORD_DONOR = new Map();
+      for (const [h, d] of Object.entries(G)) {
+        for (const w of Object.keys(d.mods || {})) if (!MM_WORD_DONOR.has(w)) MM_WORD_DONOR.set(w, h);
+        for (const w of Object.keys(d.decals || {})) if (!MM_WORD_DONOR.has(w)) MM_WORD_DONOR.set(w, h);
+      }
+    }
+    const own = new Set([...Object.keys(gv.mods || {}), ...Object.keys(gv.decals || {})]);
+    for (const c of Object.values(gv.configs || {})) { for (const w of c.parts || []) own.add(w); for (const w of Object.values(c.slots || {})) if (w) own.add(w); }
+    const out = [], ok = {...(MM_SEED[car.v.key] || {}), ...(mmKept()[car.v.key] || {})};
+    for (const w of words) {
+      if (own.has(w) || !(w in ok)) continue;
+      const h = ok[w] && G[ok[w]]?.mods?.[w] ? ok[w] : MM_WORD_DONOR.get(w), d = h && G[h];
+      if (!d || h === car.model) continue;
+      const slot = d.mods?.[w]?.slot || d.decals?.[w]?.slot;
+      if (slot) out.push({from: h, slot, part: w, saved: true});
+    }
+    return out;
+  }
+  const pmList = (file, car) => {
+    if (!file || !car) return [];
+    const mine = Object.values(pmStore(file, car)).filter(m => !m.clean && !m.perf && !m.test && !m.hidden && !m.gone);
+    const off = new Set(Object.values(pmStore(file, car)).flatMap(m => [...(m.put || []), ...(m.drop || []), ...(m.goneW || []), ...(m.offW || [])]));
+    return [...mine, ...mmSaved(car).filter(m => !off.has(m.part))];
+  };
   function pmAsm(file, car, src, tier, view) {
     const merges = pmList(file, car);
     let asm = G3D_MOD_SYNC.assemble(src.gv, src.cfg, tier, {mods: view});
@@ -10920,25 +10968,27 @@
     const g = gaDraft(file); g.swaps = {}; if (S.ga.ge) S.ga.ge.pm = {}; PM.donor = {}; PM.pick = {};
     let n = 0, parts = 0; const names = [];
     for (const v of cars) {
-      const was = orig[v.key], now = v.mods?.words;
-      if (!v.modEdit || !v.key || !Array.isArray(was) || !Array.isArray(now)) continue;
+      const now = v.mods?.words, was = Array.isArray(orig[v.key]) ? orig[v.key] : now;
+      if (!v.modEdit || !v.key || !Array.isArray(now)) continue;
       const own = pmOwnWords(file, v.model), W = new Set(was), N = new Set(now);
-      // what this session's edits added that isn't the car's own part, and the car's own parts they took out
-      const drop = [...new Set(now.filter(w => !W.has(w) && !own.has(w) && !PM_NEVER.has(w)))];
+      // what this session's edits added that isn't the car's own part, and the car's own parts they took out; MY MODS:
+      // and every part My Mods wrote in an earlier save (mmSaved), so start fresh clears those too
+      const old = mmSaved({kind: 'car', v, model: v.model}).map(m => m.part);
+      const drop = [...new Set([...now.filter(w => !W.has(w) && !own.has(w) && !PM_NEVER.has(w)), ...old.filter(w => !own.has(w) && !PM_NEVER.has(w))])];
       const put = [...new Set(was.filter(w => !N.has(w) && own.has(w)))];
       if (!drop.length && !put.length) continue;
       g.swaps[v.key] = {clean: {clean: true, from: '', put, drop}};
       n++; parts += drop.length; names.push(`${gaIndex(S.garage[file]).byId.get(v.model)?.name || v.model}: ${drop.length} off${put.length ? `, ${put.length} own back` : ''}`);
     }
     gaTidy(file); renderPending(); geRefresh();
-    alert(n ? `My Mods: start fresh\n\nBack to how the cars were when this save was downloaded:\n${names.join('\n')}\n\nClick "Save edits" to write it.`
+    alert(n ? `My Mods: start fresh\n\nEvery part from other cars comes off (this session's and those saved before):\n${names.join('\n')}\n\nClick "Save edits" to write it.`
             : 'My Mods: start fresh\n\nNo car holds parts from other cars. Every pick waiting to be saved was cleared.');
   }
 
   function pmRequest(g) {
     return Object.entries(g.swaps || {}).map(([key, set]) => {
       const put = [], drop = [], rows = {};
-      for (const m of Object.values(set || {})) { put.push(...(m.put || [])); drop.push(...(m.drop || [])); for (const r of m.rows || []) rows[r.slot] = r; }
+      for (const m of Object.values(set || {})) { if (m.hidden || m.gone) continue; const off = new Set([...(m.offW || []), ...(m.goneW || [])]); put.push(...(m.put || []).filter(w => !off.has(w))); drop.push(...(m.drop || [])); for (const r of m.rows || []) rows[r.slot] = r; }
       const P = [...new Set(put)].filter(w => /^[0-9a-f]{8}$/.test(w)), R = Object.values(rows);
       return {key, put: P, drop: [...new Set(drop)].filter(w => /^[0-9a-f]{8}$/.test(w) && !P.includes(w)), ...(R.length ? {rows: R} : {})};
     }).filter(x => x.put.length || x.drop.length || x.rows?.length);
@@ -11016,19 +11066,50 @@
     {id: 'loader', name: 'Loader crane', what: 'The D7700 truck’s loader crane arm', from: '02e19879', slots: {'6c83dbdb': 'fae7ebc4'}},
     {id: 'blimp', name: 'Blimp', what: 'The 015A airship’s whole balloon body (replaces this car’s own bodyshell part, if it has one)', from: '8e6971d3', slots: {bodyshell: 'a917f92a'}},
     {id: 'speedboat', name: 'Speedboat hull', what: 'A whole speedboat body on your car (replaces this car’s own bodyshell part, if it has one)', from: '8332a49a', slots: {bodyshell: '1da0baa5'}},
+    {id: 'flatdeck', name: 'Flatdeck mast', what: 'The Hulls Flatdeck’s mast and lamp rigging (its swappable top part, not the hull)', from: '0273c534', slots: {bodyshell: '97afa641'}},
+    {id: 'ridgway', name: 'Ridgway top part', what: 'The Hauners Ridgway’s swappable top part (not the hull: look in 3D)', from: '45990315', slots: {bodyshell: '6403b828'}},
+    {id: 'cretacean', name: 'Cretacean mast and rigging', what: 'The Rugger Cretacean’s mast, crane and rigging (its swappable top part, not the hull)', from: '68874308', slots: {bodyshell: 'a5d38850'}},
+    {id: 'clarion', name: 'Clarion top part', what: 'The Clarion’s swappable top part (not the hull: look in 3D)', from: '69f61675', slots: {bodyshell: 'a3fa6600'}},
     {id: 'mast', name: 'Sailboat mast', what: 'The Marquis sailboat’s mast and rigging (replaces this car’s own bodyshell part, if it has one)', from: 'c1ce1183', slots: {bodyshell: 'ef005f65'}},
     {id: 'airboat', name: 'Airboat fan', what: 'The Airgator’s giant propeller and its cage (takes the engine slot: may drop this car’s engine upgrade)', from: '32e37f93', slots: {engine: '3dc66907', '707a6c65': '58959bc6'}},
     {id: 'quadmotor', name: '4 boat motors', what: 'The Rhode’s four outboard motors', from: 'f219af13', slots: {be7e6e4d: 'f341bb48'}},
     {id: 'bimini', name: 'Boat sun roof', what: 'The Tao boat’s bimini top', from: 'bdfea41a', slots: {roof: '24c7af2e'}},
-    {id: 'bigtyres', name: 'Giant tyres', what: 'The Blast’s huge tyres (tyres can glitch like the monster truck did)', from: '194c4397', slots: {tyres: '9cd63c42'}},
-    {id: 'wasteland', name: 'Wastelander tyres', what: 'The Wastelander’s giant tyres (may glitch)', from: '8e08ec82', slots: {tyres: 'c81d4e5b'}},
-    {id: 'wheelchair', name: 'Wheelchair wheels', what: 'The wheelchair’s wheels as tyres. Why not', from: 'b9c8d333', slots: {tyres: '6d37131e'}},
+    // MY MODS 12-07 round 3: rarer parts (look in 3D first; untested in game)
+    {id: 'jetwings', name: 'Plane wings (300-H)', what: 'The 300-H plane’s wings', from: '05071b2d', slots: {wings: '455ffabd'}},
+    {id: 'rocketpods', name: 'Buzzard rocket pods', what: 'The Buzzard’s other weapon mount', from: '2f03547b', slots: {'9a9019bc': '0f8dde1e'}},
+    {id: 'apcmount', name: 'APC weapon mount', what: 'The APC’s extra weapon mount (not the turret)', from: '2189d250', slots: {'9a9019bc': '7d49571e'}},
+    {id: 'freightcar', name: 'Freight car parts', what: 'A train freight car’s frame part', from: '0afd22a6', slots: {utility: 'ba6e64ff'}},
+    {id: 'woodie', name: 'Wood side trim', what: 'The ’85 Woodland’s wooden side panels', from: 'dcbe2e3f', slots: {'075ae741': '7e2e3540'}},
+    {id: 'curbfeelers', name: 'Curb feelers', what: 'The lowriders’ curb feeler wires', from: 'd7278283', slots: {curbfeelers: '339ce2ba'}},
+    {id: 'wreckbus', name: 'Wrecked bus windows', what: 'The smashed windows of the story’s wrecked bus', from: 'd7855a4d', slots: {windows: '043e0492'}},
+    {id: 'swamproof', name: 'Swamp buggy roof', what: 'The swamp buggy’s roof', from: '12516aec', slots: {roof: '78bf93ce'}},
+    // MY MODS 12-07 round 4: emergency and work vehicles (look in 3D first; untested in game)
+    {id: 'watercannon', name: 'Brigade roof turret', what: 'The Brigade’s roof turret (2.5 m long; it is the only water-cannon-like part in the game data, it won’t spray)', from: '5a9ec131', slots: {turret: '4dabe7f6'}},
+    {id: 'towhitch', name: 'Tow hitch hook (small)', what: 'The ’70 Reclaimer’s rear tow hitch: a bar with a small hook, about 1 m wide (the tow truck’s big hook is one piece with its crane)', from: 'b9ab1496', slots: {towing: 'f58d3e0d'}},
+    {id: 'towhitch2', name: 'Tow hitch hook (heavy)', what: 'The ’70 Reclaimer’s heavier rear tow hitch', from: 'b9ab1496', slots: {towing: 'b84bc38b'}},
+    {id: 'gardaturret', name: 'Coast guard turret', what: 'The Garda patrol boat’s turret', from: 'f0e46aee', slots: {turret: 'f412faf2'}},
+    {id: 'tacosign', name: 'Taco van roof sign', what: 'The Taco Van’s roof sign', from: '744ca80d', slots: {'707a6c65': '665fa12f'}},
+    {id: 'dumpbed', name: 'Dump truck bed', what: 'The Rubble’s tipper bed', from: '9a5b1dcc', slots: {truckbed: '9eddb44c'}},
+    {id: 'boxbed', name: 'Box truck body', what: 'The Mule’s cargo box', from: '35ed670b', slots: {truckbed: 'a79ac7f1'}},
+    {id: 'iotabed', name: 'Iota truck bed', what: 'The Iota truck’s biggest bed', from: '2954a08a', slots: {truckbed: '4db30a2e'}},
+    {id: 'fueltanks', name: 'Semi truck fuel tanks', what: 'The Hauler’s side fuel tanks', from: '5a82f9ae', slots: {fuel_tank: '080ab86b'}},
+    {id: 'pushbar', name: 'Fire truck push bar', what: 'The ’80 Yankee’s front push bar', from: 'b12314e0', slots: {'428c78d4': 'c5b4142f'}},
+    {id: 'ambulights', name: 'Ambulance light strips', what: 'The ambulance’s light strip and outside sirens', from: 'd09e6bcd', slots: {f1ea1f74: 'f673d53c', sirens_ext: '857478c1'}},
+    {id: 'spraytank', name: 'Crop sprayer tank', what: 'The Sprayer’s other utility part', from: '3a23b2a1', slots: {utility: '88cfc6aa'}},
+    {id: 'armoredbadge', name: 'Armored truck badges', what: 'The ’99 Stockade cash truck’s badges', from: '6827cf72', slots: {badges: '9ecdd611'}},
+    // MY MODS 12-07 round 5: parts that carry their own moving joints, like the cement drum that spins (untested in game)
+    {id: 'radar', name: 'Radar mast', what: 'The Torlan’s roof radar frame (its model has its own radar joint)', from: 'aa8e730d', slots: {roof_attachments: '68d54499'}},
+    {id: 'geardoors', name: 'Plane landing gear doors', what: 'The 020 plane’s landing gear doors (they have their own hinge joints)', from: '3f119114', slots: {doors_rear: 'dd08d593'}},
+    {id: 'ridgwayturret', name: 'Ridgway boat turret', what: 'The Ridgway gunboat’s turret (the game has a weapon called tank_ridgway; won’t fire on a car)', from: '45990315', slots: {turret: '341de5d4'}},
     {id: 'insane', name: 'INSANE (all at once)', what: 'Tank turret + cement mixer + blower + sprayer arms + boat motors', from: '2ea68690', combo: ['tankgun', 'mixer', 'blower', 'sprayer', 'boatmotor']},
   ];
   const pmPresetOn = (set, p) => { if (p.perf) return !!set[`perf:${p.id}`]; if (p.combo) return p.combo.every(id => { const q = PM_PRESETS.find(x => x.id === id); return q && pmPresetOn(set, q); }); const d = pmGarage()[p.from]; if (!d) return false;
     const inv = Object.fromEntries(Object.entries(d.slotNames || {}).map(([h, n]) => [n, h]));
     return Object.entries(p.slots || {}).every(([n, part]) => set[inv[n] || n]?.part === part) && (p.kits || []).every(k => set[`kit:${p.from}:${k}`]); };
-  function pmPreset(s, car, id) {
+  // MY MODS: the store keys a preset fills (its slots and kits), so the on-this-car line doesn't count them twice
+  const pmPresetKeys = p => { const d = pmGarage()[p.from]; const inv = Object.fromEntries(Object.entries(d?.slotNames || {}).map(([h, n]) => [n, h]));
+    return [...Object.keys(p.slots || {}).map(n => inv[n] || n), ...(p.kits || []).map(k => `kit:${p.from}:${k}`)]; };
+  function pmPreset(s, car, id, quiet) {
     const p = PM_PRESETS.find(x => x.id === id);
     if (p?.perf) {                                       // MY MODS: an engine / brake row, no 3D part
       const set = pmStore(s.file, car, true), k = `perf:${p.id}`;
@@ -11050,16 +11131,175 @@
       for (const [n, part] of Object.entries(p.slots || {})) { const slot = inv[n] || (d.mods?.[part]?.slot === n ? n : ''); if (!slot || !d.mods?.[part]) continue; const m = {from: p.from, slot, part}; set[slot] = {...m, ...pmWords(car, src, m)}; }
       for (const k of p.kits || []) { const m = {from: p.from, kit: k}; set[`kit:${p.from}:${k}`] = {...m, ...pmWords(car, src, m)}; }
     }
+    if (!quiet) pmAfter(s, car);
+  }
+  // MY MODS: RANDOMIZE: a few random looks on this car (a preset or one part of a random vehicle), listed at the top of
+  // the 3D view with an x each; "Randomize" starts over, "More random" adds to what is there
+  const MM_RAND_SKIP = new Set(['tyres', 'rims', 'rims_front', 'tyres_rear', 'rims_rear', 'brakediscs', 'brakediscs_rear', 'calipers', 'calipers_rear',
+    'calipers_front', 'plate', 'plateholder', 'plate_base', 'windows', 'seats', 'steering', 'dash', 'interior', 'badges', 'mudflaps_r', 'mudflaps_f',
+    'headlight', 'headlights', 'mirrors', 'livery', 'engine', 'doorcard', 'speakers', 'dial']);
+  function mmRandom(s, car, fresh) {
+    const src = geSource(car), G = pmGarage();
+    if (!src.gv) { GE.msg = 'This car has no 3D model, so My Mods can’t randomize it.'; geRefresh(); return; }
+    const set = pmStore(s.file, car, true), pick = a => a[Math.floor(Math.random() * a.length)];
+    if (fresh) for (const [k, m] of Object.entries(set)) if (!m.clean) delete set[k];
+    const before = new Set(Object.keys(set)), ids = Object.keys(G).filter(h => G3D_MOD_SYNC && Object.keys(G[h].mods || {}).length);
+    const livOf = d => Object.entries(d?.slotNames || {}).find(([, x]) => x === 'livery')?.[0];
+    const livOn = () => Object.values(set).some(m => m.slot != null && livOf(G[m.from]) === m.slot);
+    for (let n = 0, tries = 0; n < (fresh ? 3 : 2) && tries < 60; tries++) {
+      const r = Math.random();
+      if (r < 0.3) {
+        if (livOn()) continue;
+        const h = pick(ids), d = G[h], sl = livOf(d);
+        const ws = sl ? Object.entries(d.mods || {}).filter(([, mo]) => mo.slot === sl).map(([w]) => w) : [];
+        if (!ws.length) continue;
+        const mm = {from: h, slot: sl, part: pick(ws)};
+        set[sl] = {...mm, ...pmWords(car, src, mm)}; n++;
+        continue;
+      }
+      if (r < 0.65) {
+        const p = pick(PM_PRESETS.filter(p => !p.combo && !p.perf && G[p.from] && !pmPresetOn(set, p)));
+        if (p) { pmPreset(s, car, p.id, true); n++; }
+        continue;
+      }
+      const h = pick(ids), d = G[h];
+      const parts = Object.entries(d.mods || {}).filter(([w, m]) => !MM_RAND_SKIP.has(d.slotNames?.[m.slot] || '') && G3D_MOD_SYNC.hasModel(d, w) && !set[m.slot]);
+      if (!parts.length) continue;
+      const [w, mo] = pick(parts), mm = {from: h, slot: mo.slot, part: w};
+      set[mo.slot] = {...mm, ...pmWords(car, src, mm)}; n++;
+    }
+    PM.randNew = new Set(Object.keys(set).filter(k => !before.has(k)));
     pmAfter(s, car);
+  }
+  const MM_CATS = [['all', 'All'], ['on', 'On this car'], ['work', 'Trucks and work'], ['police', 'Police and lights'], ['guns', 'Weapons'],
+    ['air', 'Air and water'], ['road', 'Off-road and engine'], ['fun', 'Fun']];
+  const MM_CAT_OF = Object.fromEntries([
+    ['work', 'tow bigtow bigrig towrig flatbed mixer tanker cage dumpbed boxbed iotabed mulebox sleeper fueltanks loader digger claw sprayer spraytank ladder freightcar towhitch towhitch2 sparewheel'],
+    ['police', 'police slicktop ambulance ambulights pushbar watercannon searchlight searchlight2 beacons bedlights armoredbadge'],
+    ['guns', 'tankgun apcgun roofgun heligun valkyrie rocketpods apcmount gardaturret ridgwayturret'],
+    ['air', 'rotor helibody biplane seaplane jetwings geardoors blimp speedboat flatdeck ridgway cretacean clarion mast airboat boatmotor quadmotor bimini pontoon radar'],
+    ['road', 'monster snorkel snorkel2 snorkel3 stacks stacks2 stack1 blower rollcage curbfeelers swamproof'],
+  ].flatMap(([c, ids]) => ids.split(' ').map(id => [id, c])));
+  // MY MODS: PRESET EDITOR. A look that is on lists its parts (a slot it fills, or each record word of its lights kit):
+  // the eye hides one (not shown, not saved, kept in the list), the x removes it from the look; Show all brings them back
+  function mmPresetParts(set, p) {
+    const d = pmGarage()[p.from], out = [], seen = {};
+    if (!d) return out;
+    const inv = Object.fromEntries(Object.entries(d.slotNames || {}).map(([h, n]) => [n, h]));
+    const nameOf = slot => (d.slotNames?.[slot] || G3D_MOD_SYNC?.MM_SLOT_NAMES?.[slot] || 'extra part').replace(/_/g, ' ');
+    const label = t => { seen[t] = (seen[t] || 0) + 1; return seen[t] > 1 ? `${t} ${seen[t]}` : t; };
+    for (const [n] of Object.entries(p.slots || {})) {
+      const k = inv[n] || n, m = set[k];
+      if (m?.from === p.from && !m.gone) out.push({k, w: '', label: label(nameOf(m.slot)), hidden: !!m.hidden});
+    }
+    for (const c of p.kits || []) {
+      const k = `kit:${p.from}:${c}`, m = set[k];
+      if (!m || m.gone) continue;
+      const kit = G3D_MOD_SYNC?.donorKits(d).find(x => x.cfg === String(c));
+      for (const w of kit?.words || m.put || []) if (!(m.goneW || []).includes(w)) out.push({k, w, label: label(nameOf(d.mods?.[w]?.slot)), hidden: (m.offW || []).includes(w)});
+    }
+    return out;
+  }
+  function mmPresetGone(set, p) {
+    let n = 0;
+    for (const k of pmPresetKeys(p)) { const m = set[k]; if (m) n += (m.gone ? 1 : 0) + (m.goneW || []).length; }
+    return n;
+  }
+  function mmPresetEditor(set, p) {
+    const parts = mmPresetParts(set, p), hid = parts.filter(x => x.hidden).length, gone = mmPresetGone(set, p);
+    const row = x => `<li class="${x.hidden ? 'is-off' : ''}"><button type="button" class="mm-eye" data-act="pm-phide" data-id="${p.id}" data-k="${esc(x.k)}" data-w="${x.w}" aria-pressed="${!x.hidden}" title="${x.hidden ? 'Hidden: click to show it again' : 'Shown: click to hide it (not on the car, not saved)'}">${x.hidden ? '◌' : '👁'}</button>
+      <span data-no-i18n>${esc(x.label)}</span>${x.w ? `<code>${x.w}</code>` : ''}<button type="button" class="mm-x" data-act="pm-pdel" data-id="${p.id}" data-k="${esc(x.k)}" data-w="${x.w}" title="Remove it from this look" aria-label="Remove ${esc(x.label)}">✕</button></li>`;
+    return `<details class="mm-pe" data-mm-pe="${p.id}"${MMT.open === p.id ? ' open' : ''}><summary><b>${esc(p.name)}</b><span class="ge-fine">${parts.length} ${parts.length === 1 ? 'part' : 'parts'}${hid ? ` · ${hid} hidden` : ''}${gone ? ` · ${gone} removed` : ''}</span></summary>
+      <p class="ge-fine">👁 hides a part so you can see in 3D which one it is; ✕ removes it from this look.</p>
+      <ul class="mm-pe-list">${parts.map(row).join('')}</ul>
+      <div class="mm-pe-foot">${hid || gone ? `<button type="button" class="btn small quiet" data-act="pm-preset-reset" data-id="${p.id}">${ic('restore')}Show all again</button>` : ''}<button type="button" class="btn small quiet" data-act="pm-preset" data-id="${p.id}">${ic('trash')}Take the whole look off</button></div></details>`;
+  }
+  document.addEventListener('toggle', e => { const d = e.target; if (d.matches?.('.mm-pe')) { if (d.open) MMT.open = d.dataset.mmPe; else if (MMT.open === d.dataset.mmPe) MMT.open = null; } }, true);
+  // MY MODS: CLICK A PART. A click (not a drag) on the 3D view picks the part from another car under it; a box over the
+  // view says what it is (which car, which slot, which look it belongs to) with Hide and Remove
+  function mmFindEntry(set, mm) {
+    for (const [k, m] of Object.entries(set)) {
+      if (m.from !== mm.from || m.clean || m.test || m.perf) continue;
+      if (mm.kit != null ? m.kit != null && String(m.kit) === mm.kit : m.kit == null && String(m.slot) === String(mm.slot)) return k;
+    }
+    return null;
+  }
+  function mmPickBox(s, car) {
+    const P = GE.pick;
+    if (!P) return '';
+    const style = `left:${Math.round(P.x)}px;top:${Math.round(P.y)}px`;
+    if (P.own) return `<div class="mm-pick" style="${style}" role="dialog" aria-label="Picked part"><p>That’s this car’s own part. Press <b>Parts only</b> to hide the car and reach the parts from other cars.</p><div class="mm-pick-btns"><button type="button" class="btn small quiet" data-act="pm-3dclose">OK</button></div></div>`;
+    const set = pmStore(s.file, car), m = set[P.k], G = pmGarage(), d = G[P.mm.from];
+    if (!m || !d) return '';
+    const slot = P.w && d.mods?.[P.w]?.slot || (m.kit == null ? m.slot : '');
+    const what = slot ? (d.slotNames?.[slot] || G3D_MOD_SYNC?.MM_SLOT_NAMES?.[slot] || 'part').replace(/_/g, ' ') : 'light or siren piece';
+    const preset = PM_PRESETS.find(p => !p.combo && pmPresetKeys(p).includes(P.k) && pmPresetOn(set, p));
+    const kitWhole = m.kit != null && !P.w;
+    return `<div class="mm-pick" style="${style}" role="dialog" aria-label="Picked part">
+      <p><b data-no-i18n>${esc(what)}</b> from the <span data-no-i18n>${esc(d.name || P.mm.from)}</span>${preset ? `, part of <b>${esc(preset.name)}</b>` : ''}</p>
+      ${kitWhole ? '<p class="ge-fine">This piece has no part of its own in the save, so Hide and Remove act on the whole lights kit.</p>' : ''}
+      <div class="mm-pick-btns"><button type="button" class="btn small" data-act="pm-3dhide">👁 Hide</button><button type="button" class="btn small" data-act="pm-3ddel">✕ Remove</button><button type="button" class="btn small quiet" data-act="pm-3dclose">Close</button></div></div>`;
+  }
+  document.addEventListener('pointerdown', e => { if (e.button === 0 && e.target.closest?.('[data-ge3d-host]')) GE.down = {x: e.clientX, y: e.clientY, t: Date.now()}; }, true);
+  document.addEventListener('pointerup', e => {
+    const D = GE.down; GE.down = null;
+    const host = e.target.closest?.('[data-ge3d-host]');
+    if (!D || !host || !GE.viewer?.mmPick || Math.hypot(e.clientX - D.x, e.clientY - D.y) > 5 || Date.now() - D.t > 600) return;
+    const s = slotOf(S.slot), car = geCar();
+    if (!s || !car) return;
+    const hit = GE.viewer.mmPick(e.clientX, e.clientY), wrap = host.closest('.gp-stage-wrap') || host, r = wrap.getBoundingClientRect();
+    const at = {x: Math.min(Math.max(e.clientX - r.left, 8), Math.max(r.width - 250, 8)), y: Math.min(Math.max(e.clientY - r.top + 10, 8), Math.max(r.height - 130, 8))};
+    if (!hit) { if (GE.pick) { GE.pick = null; mmPickShow(); } return; }
+    if (hit.own) { GE.pick = {own: true, ...at}; mmPickShow(); return; }
+    const k = hit.mm && mmFindEntry(pmStore(s.file, car), hit.mm);
+    GE.pick = k ? {k, mm: hit.mm, w: hit.mm.kit != null ? hit.mm.w : '', ...at} : null;
+    mmPickShow();
+  }, true);
+  // MY MODS: HOVER. A part from another car under the pointer glows yellow (once a frame, not while turning the car)
+  let mmHovXY = null, mmHovRaf = 0;
+  document.addEventListener('pointermove', e => {
+    const host = e.target.closest?.('[data-ge3d-host]');
+    if (!GE.viewer?.mmHover) return;
+    mmHovXY = host && !e.buttons ? [e.clientX, e.clientY] : null;
+    if (!host && !GE.viewer.mmHov) return;
+    if (!mmHovRaf) mmHovRaf = requestAnimationFrame(() => { mmHovRaf = 0; GE.viewer?.mmHover?.(...(mmHovXY || [])); });
+  }, true);
+  // only the box changes (the editor is not drawn again)
+  function mmPickShow() {
+    const s = slotOf(S.slot), car = geCar();
+    main.querySelector('.mm-pick')?.remove();
+    const cams = main.querySelector('.ge-cams');
+    if (s && car && cams) cams.insertAdjacentHTML('beforebegin', mmPickBox(s, car));
   }
   function pmPresets(s, car) {
     const set = pmStore(s.file, car), X = gaIndex(S.garage[s.file]);
     const list = PM_PRESETS.filter(p => p.combo ? p.combo.every(id => pmGarage()[PM_PRESETS.find(x => x.id === id)?.from]) : pmGarage()[p.from]);
-    return list.length ? `<div class="pm-presets"><h5 class="ga3-pgroup-h">${ic('sparkles')}<span>Quick looks</span> ${PM_BADGE}</h5><ul class="pm-cars pm-preset-list">${list.map(p => { const on = pmPresetOn(set, p), m = X.byId.get(p.from);
-      return `<li><button type="button" class="pm-car${on ? ' is-on' : ''}" data-act="pm-preset" data-id="${p.id}" aria-pressed="${on}" title="${esc(p.what)}">${gaArt(m) ? gaPicImg(m) : `<img class="ge-card-pic" data-pm-thumb="${p.from}:body:body" alt="" width="120" height="68">`}<b>${esc(p.name)}</b><span class="ge-fine">${esc(on ? 'On: click to take it off' : p.what)}</span></button></li>`; }).join('')}</ul></div>` : '';
+    if (!list.length) return '';
+    const catOf = p => MM_CAT_OF[p.id] || 'fun', on = p => pmPresetOn(set, p);
+    const inCat = (p, c) => c === 'all' || (c === 'on' ? on(p) : catOf(p) === c);
+    const cat = MM_CATS.some(([c]) => c === MMT.cat) ? MMT.cat : 'all', shown = list.filter(p => inCat(p, cat));
+    const chips = MM_CATS.map(([c, l]) => { const n = list.filter(p => inCat(p, c)).length; return n || c === 'on' ? `<button type="button" class="mm-cat${c === cat ? ' is-on' : ''}" data-act="pm-cat" data-cat="${c}" aria-pressed="${c === cat}">${esc(l)} <span>${n}</span></button>` : ''; }).join('');
+    const onNow = list.filter(p => !p.combo && !p.perf && on(p));
+    const editor = onNow.length ? `<section class="mm-edit"><h5 class="ga3-pgroup-h">${ic('check')}<span>On this car (${onNow.length}): open one to see and change its parts</span></h5>${onNow.map(p => mmPresetEditor(set, p)).join('')}</section>` : '';
+    return `${editor}<div class="mm-cats" role="group" aria-label="Kinds of looks">${chips}</div>
+      ${shown.length ? `<ul class="mm-qgrid">${shown.map(p => { const o = on(p), m = X.byId.get(p.from);
+        return `<li><button type="button" class="mm-qtile${o ? ' is-on' : ''}" data-act="pm-preset" data-id="${p.id}" aria-pressed="${o}" title="${esc(p.what + (o ? ' (on: click to take it off)' : ''))}">${gaArt(m) ? gaPicImg(m) : `<img class="ge-card-pic" data-pm-thumb="${p.from}:body:body" alt="" width="120" height="68">`}<b>${esc(p.name)}</b>${o ? '<i aria-hidden="true">✓</i>' : ''}</button></li>`; }).join('')}</ul>`
+        : '<p class="ge-fine">Nothing on this car yet. Pick a look from All, or press 🎲 Randomize above the 3D view.</p>'}`;
   }
   // MY MODS: every livery of every car in one list (search box filters by car name); a click puts it on this car
-  function pmLiveries(s, car, nm) {
+  // MY MODS: TRY ANY MODEL: a model name (or 8-hex hash) put straight into the car's record as one more part word, for
+  // tests like a world prop on a car; nothing checks that the game knows it (it may ignore it, or worse: keep a backup)
+  const mmJoaat = t => { let h = 0; for (const c of new TextEncoder().encode(t.toLowerCase())) { h = (h + c) >>> 0; h = (h + (h << 10)) >>> 0; h = (h ^ (h >>> 6)) >>> 0; }
+    h = (h + (h << 3)) >>> 0; h = (h ^ (h >>> 11)) >>> 0; h = (h + (h << 15)) >>> 0; return h.toString(16).padStart(8, '0'); };
+  function mmTryBox(s, car) {
+    if (car.kind !== 'car') return '';
+    const set = pmStore(s.file, car), tries = Object.entries(set).filter(([, m]) => m.test);
+    return `<details class="pm-livs mm-try"${PM.tryOpen ? ' open' : ''}><summary class="ga3-pgroup-h">${ic('wrench')}<span>Test: put any game model on this car</span> ${PM_BADGE}</summary>
+      <p class="ge-fine">Type a model name (for example a world prop) or an 8-digit hash. It goes into the car’s record as one more part. The game may ignore it or fail to load the car: keep your backup and test one at a time.</p>
+      <div class="mm-try-row"><input type="text" data-mm-try placeholder="model name or hash" autocomplete="off" spellcheck="false"><button type="button" class="btn small" data-act="pm-try">${ic('plus')}Put on car</button></div>
+      ${tries.length ? `<ul class="mm-try-list">${tries.map(([k, m]) => `<li><code>${esc(m.name)}</code> = ${esc(m.put[0])} <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Take off</button></li>`).join('')}</ul>` : ''}</details>`;
+  }
+  function pmLiveries(s, car, nm, bare) {
     const set = pmStore(s.file, car), G = pmGarage(), X = gaIndex(S.garage[s.file]), out = [];
     for (const [h, d] of Object.entries(G)) {
       const liv = Object.entries(d.slotNames || {}).find(([, n]) => n === 'livery')?.[0];
@@ -11067,21 +11307,89 @@
       const parts = Object.entries(d.mods || {}).filter(([, mo]) => mo.slot === liv).map(([w]) => w);
       parts.forEach((w, i) => out.push({h, w, i, liv, name: nm(h)}));
     }
-    if (!out.length) return '';
+    if (!out.length && !bare) return '';
     out.sort((a, b) => a.name.localeCompare(b.name) || a.i - b.i);
     const on = w => Object.values(set).some(m => m.part === w);
+    const top = `<p class="ge-fine">${out.length} liveries from every car. Each is painted for its own car, so on another car it can look stretched. Type a car name in the search box to find one.</p>`;
+    // MY MODS: STANDOUT LOOKS. A standout car's stickers and vinyls (the decal parts in its recipe), shown with the real
+    // standout picture where Save Garage has one; a click puts them on this car
+    const SO = (S.garage[s.file]?.standouts || []).map(x => { const d = G[x.model]; if (!d || !x.mmParts) return null;
+      const ws = (x.mmParts.match(/.{8}/g) || []).filter(w => d.decals?.[w]); return ws.length ? {x, ws} : null; }).filter(Boolean)
+      .sort((a, b) => (b.x.image ? 1 : 0) - (a.x.image ? 1 : 0) || a.x.name.localeCompare(b.x.name));
+    const soOn = o => o.ws.every(w => Object.values(set).some(m => m.part === w && m.from === o.x.model));
+    const soPic = o => { const m = X.byId.get(o.x.model); return o.x.image ? `<img class="ge-card-pic" src="art/standouts/${esc(o.x.image)}" alt="" width="120" height="68" loading="lazy">`
+      : gaArt(m) ? gaPicImg(m) : `<img class="ge-card-pic" data-pm-thumb="${o.x.model}:body:body" alt="" width="120" height="68">`; };
+    const soHtml = SO.length ? `<h5 class="ga3-pgroup-h">${ic('sparkles')}<span>Standout looks (${SO.length}): their stickers and vinyls</span></h5>
+      <p class="ge-fine">📷 = the picture is the real standout car, so you see the look before you put it on. A click puts its stickers on this car (they are made for that car, so they can sit oddly).</p>
+      <ul class="pm-cars pm-liv-list mm-so">${SO.map(o => `<li><button type="button" class="pm-car${soOn(o) ? ' is-on' : ''}" data-act="pm-standout" data-m="${o.x.model}" data-p="${o.x.preset}" aria-pressed="${soOn(o)}" data-name="${esc(pmNorm(o.x.name))}">${soPic(o)}<span data-no-i18n>${o.x.image ? '📷 ' : ''}${esc(o.x.name)}</span></button></li>`).join('')}</ul>
+      <h5 class="ga3-pgroup-h">${ic('sparkles')}<span>Liveries (${out.length})</span></h5>` : '';
+    if (bare) return soHtml + top + `<ul class="pm-cars pm-liv-list">${out.map(x => { const m = X.byId.get(x.h);
+        return `<li><button type="button" class="pm-car${on(x.w) ? ' is-on' : ''}" data-act="pm-livery" data-m="${x.h}" data-slot="${x.liv}" data-part="${x.w}" data-name="${esc(pmNorm(x.name + " livery"))}" aria-pressed="${on(x.w)}">${gaArt(m) ? gaPicImg(m) : `<img class="ge-card-pic" data-pm-thumb="${x.h}:body:body" alt="" width="120" height="68">`}<span>${esc(x.name)} livery ${x.i + 1}</span></button></li>`; }).join('')}</ul>`;
     return `<details class="pm-livs"${PM.livOpen ? ' open' : ''}><summary class="ga3-pgroup-h">${ic('sparkles')}<span>Liveries from every car (${out.length})</span> ${PM_BADGE}</summary>
-      <p class="ge-fine">Each livery is painted for its own car, so on another car it can look stretched or out of place. Type a car name in the search box above to find one.</p>
+      ${top}
       <ul class="pm-cars pm-liv-list">${out.map(x => { const m = X.byId.get(x.h);
-        return `<li><button type="button" class="pm-car${on(x.w) ? ' is-on' : ''}" data-act="pm-livery" data-m="${x.h}" data-slot="${x.liv}" data-part="${x.w}" data-name="${esc(pmNorm(x.name + " livery"))}" aria-pressed="${on(x.w)}"><img class="ge-card-pic" data-pm-thumb="${x.h}:${x.w}:livery" alt="" width="120" height="68"><span>${esc(x.name)} livery ${x.i + 1}</span></button></li>`; }).join('')}</ul></details>`;
+        return `<li><button type="button" class="pm-car${on(x.w) ? ' is-on' : ''}" data-act="pm-livery" data-m="${x.h}" data-slot="${x.liv}" data-part="${x.w}" data-name="${esc(pmNorm(x.name + " livery"))}" aria-pressed="${on(x.w)}">${gaArt(m) ? gaPicImg(m) : `<img class="ge-card-pic" data-pm-thumb="${x.h}:body:body" alt="" width="120" height="68">`}<span>${esc(x.name)} livery ${x.i + 1}</span></button></li>`; }).join('')}</ul></details>`;
   }
-  function pmPanel(s, car, src) {
+  // MY MODS: what this car has from My Mods, shown under the car switcher: the presets that are on, then liveries and
+  // single parts taken from other cars (the 3D column keeps it on screen)
+  function mmOnCar(s, car) {
+    if (car.kind !== 'car') return '';
+    const set = pmStore(s.file, car), G = pmGarage(), used = new Set(), chips = [], nw = PM.randNew || new Set();
+    const chip = (label, act, attr, fresh, edit) => `<li class="mm-chip${fresh ? ' is-new' : ''}">${edit ? `<button type="button" class="mm-chip-l" data-act="pm-edit" data-id="${edit}" title="See and change its parts">${esc(label)}</button>` : `<span>${esc(label)}</span>`}<button type="button" data-act="${act}" ${attr} aria-label="Take off ${esc(label)}" title="Take off">✕</button></li>`;
+    for (const p of PM_PRESETS) if (!p.combo && pmPresetOn(set, p)) { const ks = pmPresetKeys(p); ks.forEach(k => used.add(k)); const hidN = mmPresetParts(set, p).filter(x => x.hidden).length; chips.push(chip(p.name + (hidN ? ` (${hidN} hidden)` : ''), 'pm-preset', `data-id="${p.id}"`, ks.some(k => nw.has(k)), p.id)); }
+    for (const [k, m] of Object.entries(set)) {
+      if (used.has(k) || m.clean || m.gone) continue;
+      const d = G[m.from], sn = d?.slotNames?.[m.slot] || G3D_MOD_SYNC?.MM_SLOT_NAMES?.[m.slot] || 'part';
+      const label = m.test ? `Test: ${m.name}` : m.kit != null ? `${d?.name || 'Car'} kit` : `${d?.name || 'Car'} ${sn === 'livery' ? 'livery' : sn.replace(/_/g, ' ')}`;
+      chips.push(chip(label, 'pm-del', `data-k="${esc(k)}"`, nw.has(k)));
+    }
+    return `<div class="mm-oncar">${PM_BADGE}<button type="button" class="btn small" data-act="pm-rand" title="Take My Mods parts off this car and put 3 random ones on (parts, presets or a livery from another car)">🎲 Randomize</button><button type="button" class="btn small quiet" data-act="pm-randmore" title="Keep what is on and add 2 more random parts">+ More random</button>
+      ${chips.length ? `<ul class="mm-chips">${chips.join('')}</ul>` : '<span class="ge-fine">No parts from other cars on this car yet</span>'}</div>`;
+  }
+  // MY MODS: WORKBENCH. The right column is one panel with tabs (Quick looks, Other cars, This car's parts, Liveries,
+  // Paint and plate, More); only the open tab is drawn and only it scrolls, so the 3D view and the tabs stay in sight
+  const MMT = {tab: (() => { try { return localStorage.getItem('mm-tab') || 'quick'; } catch { return 'quick'; } })(), cat: 'all', y: {}};
+  function pmWriteNote(s, car) {
+    if (pmWrites(s.file, car)) return '';
+    const note = car.kind !== 'car' ? 'Shown only: parts from other cars are written into cars already parked in your garages.'
+      : ({not_parked: 'CAN’T BE SAVED on this car: it isn’t parked in one of your garages. Park it in a garage in the game, save, download again. What you pick is only shown in 3D.',
+          no_record: 'CAN’T BE SAVED on this car: the save has no record for it. Pick a car parked in one of your garages. What you pick is only shown in 3D.',
+          shared: 'CAN’T BE SAVED on this car: two cars share its record. What you pick is only shown in 3D.'}[car.v.modWhy]
+        || `CAN’T BE SAVED on this car (${car.v.modWhy || 'unknown reason'}). What you pick is only shown in 3D.`);
+    return `<p class="pm-warn mm-warn">${esc(note)}</p>`;
+  }
+  function mmTabBar(s, car, nPicked) {
+    const set = pmStore(s.file, car), G = pmGarage(), used = new Set();
+    let presets = 0;
+    for (const p of PM_PRESETS) if (!p.combo && pmPresetOn(set, p)) { presets++; pmPresetKeys(p).forEach(k => used.add(k)); }
+    const isLiv = m => G[m.from]?.slotNames?.[m.slot] === 'livery';
+    const ent = Object.entries(set);
+    const merges = ent.filter(([k, m]) => m.from && !m.clean && !m.test && !m.perf && !isLiv(m) && !used.has(k)).length;
+    const livs = ent.filter(([, m]) => isLiv(m)).length, more = ent.filter(([, m]) => m.test || m.clean).length;
+    const tabs = [['quick', '🎲', 'Quick looks', presets], ['donor', '🚗', 'Other cars', merges], ['car', '🔧', 'Own parts', nPicked],
+      ['liv', '🎨', 'Liveries', livs], ['paint', '🖌', 'Paint, plate', 0], ['more', '🧪', 'More', more]];
+    return `<div class="mm-tabs" role="tablist" aria-label="My Mods workbench">${tabs.map(([k, i, l, n]) => `<button type="button" role="tab" class="mm-tab${MMT.tab === k ? ' is-on' : ''}" aria-selected="${MMT.tab === k}" data-act="pm-tab" data-tab="${k}"><span aria-hidden="true">${i}</span><span>${l}</span>${n ? `<b>${n}</b>` : ''}</button>`).join('')}</div>`;
+  }
+  function pmPanel(s, car, src, mode) {
     const G = pmGarage(), ids = Object.keys(G);
-    const head = `<h4 class="ge-sec-h">${ic('car')}Parts from other cars ${PM_BADGE} ${riskTag('experimental')}</h4><p class="ge-fine pm-mine">${esc(PM_MINE)}</p>`;
-    if (!src.gv || !ids.length || !G3D_MOD_SYNC) return `<section class="ge-sec pm">${head}<p class="note">Load the 3D view to take parts from other cars.</p></section>`;
+    if (!src.gv || !ids.length || !G3D_MOD_SYNC) return `<p class="note mm-empty">${ic('eye')} Load the 3D view (left) to use My Mods on this car.</p>`;
     const set = pmStore(s.file, car), donor = PM.donor[car.id] && G[PM.donor[car.id]] ? PM.donor[car.id] : null, d = donor && G[donor];
     const nm = h => G[h]?.name || h;
-    const opts = ids.sort((a, b) => nm(a).localeCompare(nm(b))).map(h => `<option value="${h}"${h === donor ? ' selected' : ''}>${esc(nm(h))}</option>`).join('');
+    if (mode === 'quick') return pmPresets(s, car);
+    if (mode === 'liv') return pmLiveries(s, car, nm, true);
+    if (mode === 'more') {
+      const list = Object.entries(set).map(([k, m]) => m.perf ? `<li>${esc(m.name)} (performance) <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Take off</button></li>`
+        : m.clean ? `<li>Start fresh: ${m.drop.length} parts from other cars come off${m.put?.length ? `, ${m.put.length} of its own back` : ''} when you save <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Keep them</button></li>`
+        : m.test ? `<li>Test: <code>${esc(m.name)}</code></li>`
+        : `<li><span data-no-i18n>${esc(nm(m.from))}</span>: ${esc(m.kit != null ? `lights, siren and extras ${m.kit}` : G3D_MOD_SYNC.slotLabel(G[m.from], m.slot))} <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Take off</button></li>`).join('');
+      return `${mmTryBox(s, car)}
+        <section class="mm-card"><h5 class="ga3-pgroup-h">${ic('check')}<span>Everything from My Mods on this car</span></h5>
+          ${list ? `<ul class="pm-list">${list}</ul><button type="button" class="btn small quiet" data-act="pm-clear">${ic('restore')}Take them all off this car</button>` : '<p class="ge-fine">Nothing yet.</p>'}
+          ${(() => { const sv = pmList(s.file, car).filter(m => m.saved); return sv.length ? `<p class="ge-fine">Already in the save from before: ${sv.length} ${sv.length === 1 ? 'part' : 'parts'} from ${[...new Set(sv.map(m => pmGarage()[m.from]?.name || m.from))].map(esc).join(', ')} (shown in 3D). <b>Start fresh</b> below takes them off when you save.</p>` : ''; })()}</section>
+        <section class="mm-card"><h5 class="ga3-pgroup-h">${ic('restore')}<span>Start fresh</span></h5><p class="ge-fine">Takes every part from other cars off every car in the save (compared with the save as downloaded).</p>
+          <button type="button" class="btn small" data-act="pm-cleanall">${ic('restore')}Start fresh: ALL cars</button></section>
+        <p class="ge-fine">${esc(PM_MINE)} A part takes the place of this car’s own part in the same slot. In 3D a part from another car is moved onto this car’s body; in the game the car places it itself.</p>`;
+    }
     const rows = d ? G3D_MOD_SYNC.donorSlots(d).map(x => {
       const cur = set[x.slot]?.from === donor ? set[x.slot].part : '';
       const stock = p => Object.values(d.configs).some(c => c.slots[x.slot] === p);
@@ -11092,25 +11400,18 @@
     }).join('') : '';
     const kits = d ? G3D_MOD_SYNC.donorKits(d).filter(k => k.pieces.length).map(k => { const on = !!set[`kit:${donor}:${k.cfg}`]; return `<div class="pm-kit-row"><button type="button" class="pm-tile${on ? ' is-on' : ''}" data-act="pm-kit" data-cfg="${k.cfg}" aria-pressed="${on}" title="${esc(`Lights, siren and extras ${k.cfg}`)}"><img data-pm-thumb="${donor}:${k.cfg}:kit" alt="" width="72" height="72"></button>
       <label class="toggle small"><input type="checkbox" data-pm-kit="${k.cfg}" ${on ? 'checked' : ''}> ${esc(`Lights, siren and extras: tow rig, light bar, beacons (game configuration ${k.cfg}, ${k.pieces.length} pieces)`)}</label></div>`; }).join('') : '';
-    const list = Object.entries(set).map(([k, m]) => m.perf ? `<li>${esc(m.name)} (My Mods performance) <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Take off</button></li>` : m.clean ? `<li>Start fresh (My Mods): ${m.drop.length} parts from other cars come off${m.put?.length ? `, ${m.put.length} of its own back` : ''} when you save <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Keep them</button></li>` : `<li><span data-no-i18n>${esc(nm(m.from))}</span>: ${esc(m.kit != null ? `lights, siren and extras ${m.kit}` : G3D_MOD_SYNC.slotLabel(G[m.from], m.slot))}
-      <button type="button" class="btn small quiet" data-act="pm-del" data-k="${esc(k)}">${ic('trash')}Take off</button></li>`).join('');
-    const note = pmWrites(s.file, car) ? 'Written into the car when you save. Not tested on a PS5: keep a backup of the save.'
-      : car.kind !== 'car' ? 'Shown only: parts from other cars are written into cars already parked in your garages.'
-      : ({not_parked: 'CAN’T BE SAVED on this car: the save holds no record of it, because it isn’t parked in one of your garages. In the game, park it in a garage, save, download the save again, then add the parts. What you pick here is only shown in 3D.',
-          no_record: 'CAN’T BE SAVED on this car: the save has no record for it to write parts into. Pick a car that is parked in one of your garages. What you pick here is only shown in 3D.',
-          shared: 'CAN’T BE SAVED on this car: two cars share its record. What you pick here is only shown in 3D.'}[car.v.modWhy]
-        || `CAN’T BE SAVED on this car (${car.v.modWhy || 'unknown reason'}). What you pick here is only shown in 3D.`);
-    return `<section class="ge-sec pm">${head}
-      <p class="ge-fine">Take wheels, light bars, bull bars, liveries and more from any car and see them on this one. A part takes the place of this car’s own part in the same slot. In 3D a part from another car is moved onto this car’s body (wheels onto its own wheel spots); in the game the car places it itself.</p>
-      <p class="${pmWrites(s.file, car) ? 'ge-fine' : 'pm-warn'}">${esc(note)}</p>
-      <p><button type="button" class="btn small" data-act="pm-cleanall">${ic('restore')}Start fresh: take parts from other cars off ALL cars</button> ${PM_BADGE}</p>
-      ${pmPresets(s, car)}
-      ${pmLiveries(s, car, nm)}
-      ${pmCarGrid(s, car, donor, ids, nm)}
-      ${kits ? `<div class="pm-kits">${kits}</div>` : ''}${rows ? `<div class="ge-slots">${rows}</div>` : d ? '<p class="note">This car has no parts with a 3D model to take.</p>' : ''}
-      ${list ? `<h5 class="ga3-pgroup-h">${ic('check')}<span>On this car</span></h5><ul class="pm-list">${list}</ul><button type="button" class="btn small quiet" data-act="pm-clear">${ic('restore')}Take them all off</button>` : ''}</section>`;
+    return `<section class="ge-sec pm">${pmCarGrid(s, car, donor, ids.sort((a, b) => nm(a).localeCompare(nm(b))), nm)}
+      ${kits ? `<div class="pm-kits">${kits}</div>` : ''}${rows ? `<div class="ge-slots">${rows}</div>` : d ? '<p class="note">This car has no parts with a 3D model to take.</p>' : ''}</section>`;
   }
-  function pmAfter(s, car) { pmDropEmpty(s.file, car); if (pmWrites(s.file, car)) { gaTidy(s.file); gaRender(); } else geRefresh(); }
+  // MY MODS: FAST. Only the 3D editor is drawn again (not the whole page), then the summary and the counts
+  function pmAfter(s, car) {
+    mmKeep(s.file, car);
+    pmDropEmpty(s.file, car);
+    if (pmWrites(s.file, car)) gaTidy(s.file);
+    geRefresh();
+    const sum = $('#ga-sum'); if (sum) sum.innerHTML = gaSummary(s, gaPlan(s.file));
+    renderPending(); renderCounts();
+  }
   function pmSelect(el) {
     const s = slotOf(S.slot), car = geCar();
     if (!s || !car) return;
@@ -11132,7 +11433,60 @@
     const s = slotOf(S.slot), car = geCar();
     if (!s || !car) return;
     const set = pmStore(s.file, car);
+    if (b.dataset.act === 'pm-tab') { MMT.tab = b.dataset.tab; try { localStorage.setItem('mm-tab', MMT.tab); } catch { /* private mode */ } geRefresh(); return; }
+    if (['pm-phide', 'pm-pdel', 'pm-preset-reset'].includes(b.dataset.act)) {
+      const st = pmStore(s.file, car, true), id = b.dataset.id;
+      MMT.open = id;
+      if (b.dataset.act === 'pm-preset-reset') {
+        const p = PM_PRESETS.find(x => x.id === id);
+        for (const k of p ? pmPresetKeys(p) : []) if (st[k]) for (const f of ['hidden', 'gone', 'offW', 'goneW']) delete st[k][f];
+      } else {
+        const m = st[b.dataset.k], w = b.dataset.w;
+        if (!m) return;
+        if (b.dataset.act === 'pm-phide') {
+          if (w) { const o = new Set(m.offW || []); if (o.has(w)) o.delete(w); else o.add(w); m.offW = [...o]; } else m.hidden = !m.hidden;
+        } else if (w) { m.goneW = [...new Set([...(m.goneW || []), w])]; m.offW = (m.offW || []).filter(x => x !== w); }
+        else { m.gone = true; delete m.hidden; }
+      }
+      pmAfter(s, car); return;
+    }
+    if (b.dataset.act === 'pm-standout') {
+      const x = (S.garage[s.file]?.standouts || []).find(o => o.model === b.dataset.m && o.preset === b.dataset.p), d = pmGarage()[b.dataset.m], src = geSource(car);
+      if (!x || !d || !src.gv) return;
+      const st = pmStore(s.file, car, true), ws = (x.mmParts.match(/.{8}/g) || []).filter(w => d.decals?.[w]);
+      const on = ws.every(w => Object.values(st).some(m => m.part === w && m.from === x.model));
+      for (const w of ws) {
+        const k = `deco:${w}`;
+        if (on) delete st[k];
+        else { const mm = {from: x.model, slot: d.decals[w].slot || k, part: w}; st[k] = {...mm, ...pmWords(car, src, mm)}; }
+      }
+      pmAfter(s, car); return;
+    }
+    if (b.dataset.act === 'pm-solo') { GE.solo = !GE.solo; GE.viewer?.mmSolo?.(GE.solo); geRefresh(); return; }
+    if (b.dataset.act === 'pm-3dclose') { GE.pick = null; mmPickShow(); return; }
+    if (b.dataset.act === 'pm-3dhide' || b.dataset.act === 'pm-3ddel') {
+      const P = GE.pick, st = pmStore(s.file, car, true), m = P && st[P.k];
+      GE.pick = null;
+      if (!m) { geRefresh(); return; }
+      const preset = PM_PRESETS.some(p => !p.combo && pmPresetKeys(p).includes(P.k) && pmPresetOn(st, p));
+      if (b.dataset.act === 'pm-3dhide') {
+        if (m.kit != null && P.w) m.offW = [...new Set([...(m.offW || []), P.w])]; else m.hidden = true;
+      } else if (m.kit != null && P.w) { m.goneW = [...new Set([...(m.goneW || []), P.w])]; m.offW = (m.offW || []).filter(x => x !== P.w); }
+      else if (preset) m.gone = true;
+      else delete st[P.k];
+      pmAfter(s, car); return;
+    }
+    if (b.dataset.act === 'pm-edit') { MMT.tab = 'quick'; MMT.open = b.dataset.id; MMT.y.quick = 0; try { localStorage.setItem('mm-tab', 'quick'); } catch { /* private mode */ } geRefresh(); return; }
+    if (b.dataset.act === 'pm-cat') { MMT.cat = b.dataset.cat; MMT.y.quick = 0; geRefresh(); return; }
     if (b.dataset.act === 'pm-cleanall') { if (confirm('My Mods: take every part from other cars off ALL your cars, and clear every pick waiting to be saved?')) pmCleanAll(s); return; }
+    if (b.dataset.act === 'pm-try') {
+      const v = (main.querySelector('[data-mm-try]')?.value || '').trim();
+      if (!v) return;
+      const h = /^(0x)?[0-9a-f]{8}$/i.test(v) ? v.replace(/^0x/i, '').toLowerCase() : mmJoaat(v);
+      PM.tryOpen = true;
+      pmStore(s.file, car, true)[`test:${h}`] = {test: true, name: v, from: '', put: [h], drop: []};
+      pmAfter(s, car); return;
+    }
     if (b.dataset.act === 'pm-livery') {
       const src = geSource(car), st = pmStore(s.file, car, true), sl = b.dataset.slot, mm = {from: b.dataset.m, slot: sl, part: b.dataset.part};
       PM.livOpen = true;
@@ -11140,8 +11494,9 @@
       pmAfter(s, car); return;
     }
     if (b.dataset.act === 'pm-preset') { pmPreset(s, car, b.dataset.id); return; }
-    if (b.dataset.act === 'pm-pickcar') { PM.pick[car.id] = !PM.pick[car.id]; geRefresh(); main.querySelector('.pm')?.scrollIntoView({block: 'start'}); return; }
-    if (b.dataset.act === 'pm-donor') { PM.donor[car.id] = b.dataset.m; PM.pick[car.id] = false; geRefresh(); main.querySelector('.pm')?.scrollIntoView({block: 'start', behavior: motionOK() ? 'smooth' : 'auto'}); return; }
+    if (b.dataset.act === 'pm-rand' || b.dataset.act === 'pm-randmore') { mmRandom(s, car, b.dataset.act === 'pm-rand'); return; }
+    if (b.dataset.act === 'pm-pickcar') { PM.pick[car.id] = !PM.pick[car.id]; MMT.tab = 'donor'; MMT.y.donor = 0; geRefresh(); return; }
+    if (b.dataset.act === 'pm-donor') { PM.donor[car.id] = b.dataset.m; PM.pick[car.id] = false; MMT.tab = 'donor'; MMT.y.donor = 0; geRefresh(); return; }
     if (b.dataset.act === 'pm-goto') { pmGoto(b); return; }
     // a tile: the row's own select (or the kit's box) set and changed, as if picked there; the same tile again takes it off
     if (['pm-pick', 'pm-own', 'pm-kit'].includes(b.dataset.act)) {
@@ -11231,18 +11586,34 @@
   const pmSearchBox = () => `<div class="pm-search"><label class="pm-search-l" for="pm-q">${PM_BADGE}<span>Search cars and parts</span></label>
       <input type="search" id="pm-q" data-pm-q value="${esc(PM.q)}" placeholder="${esc(T('Search cars and parts: tow hook, light bar, wheels, Buffalo…'))}" autocomplete="off" spellcheck="false">
       <div class="pm-hits" aria-live="polite"></div></div>`;
+  // MY MODS: the car switcher in the 3D view's header (it stays on screen while the parts scroll)
+  document.addEventListener('change', e => { if (e.target.matches?.('[data-mm-carsel]')) { const E = S.ga.ge; E.sel = e.target.value; E.want = E.want || gpAuto(); gaRender(); } });
   document.addEventListener('input', e => { if (e.target.matches?.('[data-pm-q]')) { PM.q = e.target.value; pmApply(); } });
   // the section's sticky bar's height, so the 3D view and the search box sit right under it
+  // MY MODS: the Your cars strip keeps its sideways scroll across a redraw; the picked car is brought into view only
+  // when it is off screen (picked from the switcher in the 3D header)
+  document.addEventListener('scroll', e => { if (e.target.classList?.contains('ge-cars')) PM.carsX = e.target.scrollLeft; else if (e.target.classList?.contains('mm-pane')) MMT.y[e.target.dataset.mmPane] = e.target.scrollTop; }, true);
+  function mmCarsKeep() {
+    const ul = main.querySelector('.ge-cars');
+    if (!ul) return;
+    if (PM.carsX != null) ul.scrollLeft = PM.carsX;
+    const on = ul.querySelector('.ge-card.is-on'), r = on?.getBoundingClientRect(), u = ul.getBoundingClientRect();
+    if (r && (r.left < u.left || r.right > u.right)) { ul.scrollLeft += r.left < u.left ? r.left - u.left - 8 : r.right - u.right + 8; PM.carsX = ul.scrollLeft; }
+  }
   function pmPin() {
     const nav = document.querySelector('.edit-nav');
     const h = nav ? Math.round(nav.getBoundingClientRect().height) + 8 : 0;
     if (h && document.documentElement.style.getPropertyValue('--pm-top') !== h + 'px') document.documentElement.style.setProperty('--pm-top', h + 'px');
+    // MY MODS: the Your cars strip sticks under that bar too; the 3D view and the search box stick under the strip
+    const pick = document.querySelector('.ge-pick'), h2 = h + (pick ? Math.round(pick.getBoundingClientRect().height) + 6 : 0);
+    if (h && document.documentElement.style.getPropertyValue('--pm-top2') !== h2 + 'px') document.documentElement.style.setProperty('--pm-top2', h2 + 'px');
   }
   // a donor picked from the hits: its parts open, the slot looked for in view and lit
   function pmGoto(b) {
     const car = geCar();
     if (!car) return;
     PM.donor[car.id] = b.dataset.m;
+    MMT.tab = 'donor';
     geRefresh();
     const t = b.dataset.slot ? main.querySelector(`[data-pm-slot="${CSS.escape(b.dataset.slot)}"]`) : b.dataset.kit ? main.querySelector('.pm-kits') : main.querySelector('.pm');
     const row = t?.closest('.ge-slot') || t;
@@ -11254,7 +11625,7 @@
   // after a redraw: the kept canvas into the new drawing, and the car loaded if asked for (closed when not shown)
   async function geMount() {
     const host = main.querySelector('[data-ge3d-host]');
-    if (host) { pmPin(); pmApply(); pmThumbs(); }                   // MY MODS: the pinned view and the search
+    if (host) { pmPin(); pmApply(); pmThumbs(); mmCarsKeep(); const pane = main.querySelector('.mm-pane'); if (pane) pane.scrollTop = MMT.y[pane.dataset.mmPane] || 0; }                   // MY MODS: the pinned view and the search
     if (!host) { geClose(); return; }
     if (!G3D_MOD_SYNC) { try { G3D_MOD_SYNC = await g3dModule(); } catch { return; } gaRender(); return; }
     const E = S.ga.ge;
@@ -11300,6 +11671,7 @@
       const paint = S.ga.ge.paint[car.id];
       if (paint) GE.viewer.setPaint(paint);
       GE.viewer.setWindowTint?.(S.ga.ge.tint[car.id] || 0);
+      GE.viewer.mmSolo?.(!!GE.solo);
       if (same && GE.viewer.spin) GE.viewer.setSpin(false);
       GE.key = key; GE.fail = ''; GE.msg = '';
       drawn = true; m3dDrawn(done);
@@ -11480,9 +11852,12 @@
   function gaRender() {
     const s = slotOf(S.slot);
     if (!s) return;
-    const a = document.activeElement, key = a && main.contains(a) && a !== main ? focusKey(a) : null, y0 = key ? a.getBoundingClientRect().top : null;
+    const a = document.activeElement, key = a && main.contains(a) && a !== main && !a.closest('.mm-pane') ? focusKey(a) : null, y0 = key ? a.getBoundingClientRect().top : null;
+    const wy = window.scrollY;
     S.mainKey = ''; renderMain();
-    if (key) { let b = null; try { b = main.querySelector(key); } catch { /* not a selector */ } if (b && y0 != null) window.scrollBy(0, b.getBoundingClientRect().top - y0); }
+    let done = false;
+    if (key) { let bs = []; try { bs = main.querySelectorAll(key); } catch { /* not a selector */ } if (bs.length === 1 && y0 != null) { window.scrollBy(0, bs[0].getBoundingClientRect().top - y0); done = true; } }
+    if (!done) window.scrollTo(0, wy);   // MY MODS: the page stays put after a redraw
     renderPending(); renderCounts();
     // the summary is drawn anew, so a live region that stays on the page says what changed
     const live = $('#ga-live') || $('footer.foot').appendChild(Object.assign(document.createElement('p'), {id: 'ga-live', className: 'vh'}));   // in a landmark
