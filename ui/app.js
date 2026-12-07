@@ -10964,7 +10964,7 @@
   }
   function pmThumbOne(img) {
     const [m, part, kit] = img.dataset.pmThumb.split(':'), v = pmGarage()[m], tile = img.closest('.pm-tile');
-    const srcs = !v || !G3D_MOD_SYNC ? [] : kit === 'body' ? v.tiers.web.body : kit ? G3D_MOD_SYNC.kitFiles(v, part) : G3D_MOD_SYNC.partFiles(v, part);
+    const srcs = !v || !G3D_MOD_SYNC ? [] : kit === 'body' ? v.tiers.web.body : kit === 'livery' ? [...v.tiers.web.body, ...G3D_MOD_SYNC.partFiles(v, part)] : kit ? G3D_MOD_SYNC.kitFiles(v, part) : G3D_MOD_SYNC.partFiles(v, part);
     if (!srcs.length) { tile?.classList.add('pm-no3d'); return; }
     PM.th.shot(img.dataset.pmThumb, srcs.slice(0, 16)).then(u => { if (u && img.isConnected) img.src = u; else if (!u) tile?.classList.add('pm-no3d'); });
   }
@@ -11073,7 +11073,7 @@
     return `<details class="pm-livs"${PM.livOpen ? ' open' : ''}><summary class="ga3-pgroup-h">${ic('sparkles')}<span>Liveries from every car (${out.length})</span> ${PM_BADGE}</summary>
       <p class="ge-fine">Each livery is painted for its own car, so on another car it can look stretched or out of place. Type a car name in the search box above to find one.</p>
       <ul class="pm-cars pm-liv-list">${out.map(x => { const m = X.byId.get(x.h);
-        return `<li><button type="button" class="pm-car${on(x.w) ? ' is-on' : ''}" data-act="pm-livery" data-m="${x.h}" data-slot="${x.liv}" data-part="${x.w}" data-name="${esc(pmNorm(x.name + " livery"))}" aria-pressed="${on(x.w)}">${gaArt(m) ? gaPicImg(m) : `<img class="ge-card-pic" data-pm-thumb="${x.h}:body:body" alt="" width="120" height="68">`}<span>${esc(x.name)} livery ${x.i + 1}</span></button></li>`; }).join('')}</ul></details>`;
+        return `<li><button type="button" class="pm-car${on(x.w) ? ' is-on' : ''}" data-act="pm-livery" data-m="${x.h}" data-slot="${x.liv}" data-part="${x.w}" data-name="${esc(pmNorm(x.name + " livery"))}" aria-pressed="${on(x.w)}"><img class="ge-card-pic" data-pm-thumb="${x.h}:${x.w}:livery" alt="" width="120" height="68"><span>${esc(x.name)} livery ${x.i + 1}</span></button></li>`; }).join('')}</ul></details>`;
   }
   function pmPanel(s, car, src) {
     const G = pmGarage(), ids = Object.keys(G);

@@ -322,7 +322,7 @@ def load_signin():
 # layout only shows that one is out. The page's update prompt can install one version the user chooses
 # (/api/update/install) and skip one (skipVersion).
 UPDATER = updater.Updater(VERSION, updater.detect(ROOT, VERSION, DESKTOP), proxy=G.proxy,
-                          busy=lambda: JOB['status'] == 'running', auto=CFG.get('autoUpdate', False) is True   # MY MODS build: updates off, an update wipes My Mods,
+                          busy=lambda: JOB['status'] == 'running', auto=CFG.get('autoUpdate', False) is True,
                           skip=CFG.get('skipVersion'))
 RESTART = threading.Event()                                 # set by /api/update/restart: main() starts Save Garage again
 SRV = {'s': None}
