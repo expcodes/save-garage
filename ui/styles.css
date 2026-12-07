@@ -4861,3 +4861,58 @@ button.gg3-sw.gg3-hit, li.gg3-sw.gg3-hit .gg3-chip { outline: 2px dotted var(--s
   :is(.w3e-img, .w3e-limg, .w3e-mimg, .gg3-img, .wd3-mos-img), img.wd3-catpic { filter: none; }
 }
 /* ==== end tb3 ==== */
+
+/* MY MODS: the Mod shop's 3D view stays in sight while the parts list scrolls (--pm-top: the section's sticky bar,
+   measured in app.js pmPin); square corners on everything added here */
+.ge-grid > .ge-main { position: sticky; top: var(--pm-top, 6rem); z-index: 3; }
+.ge-grid > .ge-main .ge-view .gp-stage { max-height: calc(100vh - var(--pm-top, 6rem) - 11rem); }
+@media (max-width: 960px) {
+  .ge-grid > .ge-main { position: static; }
+  .ge-grid > .ge-main .ge-view { position: sticky; top: var(--pm-top, 6rem); z-index: 3; background: var(--sg-surface-0, #0d0c22); }
+  .ge-grid > .ge-main .ge-view .gp-stage { aspect-ratio: auto; height: 42vh; max-height: 42vh; }
+}
+.pm-search { position: sticky; top: var(--pm-top, 6rem); z-index: 2; display: grid; gap: .4rem; padding: .5rem 0; background: var(--sg-surface-1); border-bottom: 1px solid var(--sg-line-1); }
+.pm-search input { width: 100%; border-radius: 0; }
+.pm-hits { display: grid; gap: .35rem; max-height: 22rem; overflow: auto; }
+.pm-hits:empty { display: none; }
+.pm-hit-h { margin: .3rem 0 0; font-size: .8rem; color: var(--sg-text-2); text-transform: uppercase; letter-spacing: .04em; }
+.pm-hit { display: flex; flex-wrap: wrap; gap: .3rem; }
+.pm-hit .btn, .pm-chip { border-radius: 0; }
+.pm-chip { padding: .2rem .5rem; border: 1px solid var(--sg-line-1); background: var(--sg-surface-2, transparent); color: inherit; cursor: pointer; font: inherit; font-size: .85rem; }
+.pm-chip:hover, .pm-chip:focus-visible { background: var(--sg-surface-3, rgb(255 255 255 / .08)); }
+.ge-slot.pm-miss, .ga3-pgroup.pm-miss, .ge-sec.pm-miss { display: none; }
+.ge-slot.pm-flash { outline: 1px solid var(--sg-text-2); }
+.pm-tiles { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+.pm-tile { position: relative; width: 72px; height: 72px; padding: 0; border: 1px solid var(--sg-line-1); border-radius: 0; background: rgb(255 255 255 / .04); cursor: pointer; overflow: hidden; }
+.pm-tile img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pm-tile img:not([src]) { visibility: hidden; }
+.pm-tile span { position: absolute; left: 2px; bottom: 1px; font-size: .7rem; color: var(--sg-text-2); }
+.pm-tile:hover, .pm-tile:focus-visible { background: rgb(255 255 255 / .1); }
+.pm-tile.is-on { outline: 2px solid var(--sg-text-1); outline-offset: -2px; background: rgb(255 255 255 / .12); }
+.pm-tile.pm-no3d::after { content: 'no 3D'; position: absolute; inset: 0; display: grid; place-items: center; font-size: .7rem; color: var(--sg-text-2); }
+.pm-kit-row { display: flex; align-items: center; gap: .5rem; }
+.pm-kit-row .pm-tile { flex: none; }
+.pm-badge { display: inline-block; padding: .05rem .4rem; border: 1px solid var(--sg-line-1); border-radius: 0; background: #2b2a48; color: #e8e6ff; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; vertical-align: middle; }
+.pm-mine { font-style: italic; }
+.pm-search-l { display: flex; align-items: center; gap: .4rem; font-size: .85rem; color: var(--sg-text-2); }
+.pm-cars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .35rem; max-height: 26rem; overflow: auto; }
+.pm-cars.is-one { grid-template-columns: minmax(7.5rem, 10rem); max-height: none; overflow: visible; }
+.pm-cars li.pm-miss { display: none; }
+.pm-car { display: grid; gap: .2rem; width: 100%; padding: .25rem; border: 1px solid var(--sg-line-1); border-radius: 0; background: rgb(255 255 255 / .03); color: inherit; font: inherit; font-size: .78rem; text-align: center; cursor: pointer; }
+.pm-car .ge-card-pic { width: 100%; height: 4.2rem; object-fit: contain; border-radius: 0; }
+.pm-car img:not([src]) { visibility: hidden; }
+.pm-car .ge-card-pic.is-fallback { display: grid; place-items: center; }
+.pm-car:hover, .pm-car:focus-visible { background: rgb(255 255 255 / .1); }
+.pm-car.is-on { outline: 2px solid var(--sg-text-1); outline-offset: -2px; }
+.pm-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.pm-presets { display: grid; gap: .35rem; }
+.pm-preset-list { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+.pm-preset-list .pm-car b { font-size: .85rem; }
+.pm-preset-list .pm-car .ge-fine { font-size: .72rem; line-height: 1.25; }
+
+/* MY MODS: Refresh button */
+#mm-refresh{position:fixed;left:10px;bottom:10px;z-index:9999;padding:6px 10px;border:1px solid rgba(128,128,128,.5);border-radius:0;background:var(--bg,#111);color:inherit;font:inherit;font-size:12px;opacity:.75;cursor:pointer}
+#mm-refresh:hover{opacity:1}
+
+/* MY MODS: a car whose parts can't be saved */
+.pm-warn{margin:8px 0;padding:10px 12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,80,80,.14);font-weight:600;border-radius:0}

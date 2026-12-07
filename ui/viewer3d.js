@@ -1090,7 +1090,7 @@ export function unattached(car, margin = 0.15) {
   if (body.isEmpty()) return out;
   body.expandByScalar(margin);
   for (const o of car.children) {
-    if (['body', 'wheel', 'decal'].includes(o.userData.sgRole)) continue;
+    if (['body', 'wheel', 'decal'].includes(o.userData.sgRole) || o.userData.sgForeign) continue;
     const b = new THREE.Box3().setFromObject(o, true);
     if (!b.isEmpty() && !b.intersectsBox(body)) out.push(o);
   }
@@ -1175,11 +1175,11 @@ export class Showroom extends Viewer {
         if (signal?.aborted) throw new DOMException('aborted', 'AbortError');
       }
     };
-    try { await Promise.all(Array.from({length: Math.min(4, files.length)}, worker)); }
+    try { await Promise.all(Array.from({length: Math.min(4, files.length)}, worker)); await this.fitForeign(files, objs, signal); }
     catch (e) { for (const o of objs) if (o) disposeTree(o); throw e; }
     const car = new THREE.Group();
     car.name = 'vehicle';
-    objs.forEach((o, i) => { o.userData.sgSiren = !!files[i].siren; o.userData.sgRole = files[i].role || (i ? 'part' : 'body'); car.add(o); });
+    objs.forEach((o, i) => { o.userData.sgSiren = !!files[i].siren; o.userData.sgRole = files[i].role || (i ? 'part' : 'body'); o.userData.sgForeign = !!files[i].fit; car.add(o); });
     // body geometry this configuration leaves out (three.js names a node without [ ] . : /)
     const hide = new Set(hidden.map(n => THREE.PropertyBinding.sanitizeNodeName(String(n))));
     if (hide.size) car.traverse(o => { if (hide.has(o.name)) o.visible = false; });
@@ -1199,6 +1199,66 @@ export class Showroom extends Viewer {
     this.findSirens();
     this.tick();
     return car;
+  }
+  // MY MODS: PART MERGE (garage3d.js mergeAssembly). Files marked fit come from another car's model, in that car's
+  // space: wheels onto this car's wheel spots by corner (read from its own wheel files, kept hidden as 'ref'), other
+  // parts moved, at their own size, to the same place relative to the body, liveries stretched to the body
+  async fitForeign(files, objs, signal) {
+    if (!files.some(f => f.fit || f.ref)) return;
+    const V = () => new THREE.Vector3(), box = o => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o, true); };
+    const tb = new THREE.Box3();
+    objs.forEach((o, i) => { if (files[i].role === 'body' && !files[i].fit) tb.union(box(o)); });
+    const corner = n => (/@wheel_([lr][fmr])/.exec(n || '') || [])[1];
+    const tw = {};
+    objs.forEach((o, i) => { if (files[i].role === 'wheel' && !files[i].fit) { o.updateMatrixWorld(true); o.traverse(m => { const c = m.isMesh && corner(m.name); if (c && !tw[c]) tw[c] = new THREE.Box3().setFromObject(m, true).getCenter(V()); }); } });
+    const boxes = new Map(), shift = new Map();
+    for (const f of files) {
+      if (!f.fit?.body?.length || boxes.has(f.fit.key) || f.fit.kind === 'wheel') continue;
+      const b = new THREE.Box3();
+      for (const src of f.fit.body) { const o = await this.open(src, {signal}); b.union(box(o)); disposeTree(o); }
+      boxes.set(f.fit.key, b);
+    }
+    // the car's own tyres' lowest point (the ground), to lift the car onto bigger tyres from another car
+    let ground = Infinity, low = Infinity;
+    objs.forEach((o, i) => { if (files[i].role === 'wheel' && !files[i].fit) ground = Math.min(ground, box(o).min.y); });
+    objs.forEach((o, i) => {
+      const f = files[i];
+      if (f.ref) { o.visible = false; o.userData.sgRef = true; return; }
+      if (!f.fit) return;
+      if (f.fit.kind === 'wheel') {
+        if (!Object.keys(tw).length) return;
+        o.updateMatrixWorld(true);
+        o.traverse(m => {
+          const c = m.isMesh && corner(m.name), to = c && (tw[c] || tw[c[0] + (c[1] === 'm' ? 'r' : c[1])]);
+          if (!to) return;
+          const at = new THREE.Box3().setFromObject(m, true).getCenter(V());
+          const wp = m.getWorldPosition(V()).add(to.clone().sub(at));
+          m.position.copy(m.parent.worldToLocal(wp)); m.updateMatrixWorld(true);
+        });
+        low = Math.min(low, box(o).min.y);
+        return;
+      }
+      const db = boxes.get(f.fit.key);
+      if (!db || db.isEmpty() || tb.isEmpty()) return;
+      const ds = db.getSize(V()), ts = tb.getSize(V());
+      if (f.fit.kind === 'scale') {
+        const k = new THREE.Vector3(ts.x / (ds.x || 1), ts.y / (ds.y || 1), ts.z / (ds.z || 1));
+        o.scale.multiply(k); o.position.copy(tb.min.clone().sub(db.min.clone().multiply(k)));
+        return;
+      }
+      // the pieces of one merge (a light bar of several pieces) move together: one shift from their joint box
+      let sh = shift.get(f.fit.group);
+      if (!sh) {
+        const gb = new THREE.Box3();
+        objs.forEach((x, j) => { if (files[j].fit?.group === f.fit.group && files[j].fit.kind === 'part') gb.union(box(x)); });
+        const c = gb.getCenter(V());
+        const to = tb.min.clone().add(c.clone().sub(db.min).divide(new THREE.Vector3(ds.x || 1, ds.y || 1, ds.z || 1)).multiply(ts));
+        sh = to.sub(c); shift.set(f.fit.group, sh);
+      }
+      o.position.add(sh);
+    });
+    // bigger tyres than the car's own (a monster truck's on a Comet): the whole car goes up until they touch the ground
+    if (Number.isFinite(ground) && Number.isFinite(low) && ground - low > 0.02) for (const o of objs) o.position.y += ground - low;
   }
   // a car fills more of a wide stage than a garment does: frame on its box, not its bounding sphere
   frame() {
@@ -1481,5 +1541,62 @@ export class Showroom extends Viewer {
     for (const c of [...this.floor.children]) { this.floor.remove(c); c.geometry?.dispose(); c.material?.dispose(); }
     this.shadowTex?.dispose(); this.fadeTex?.dispose();
     super.dispose();
+  }
+}
+
+// MY MODS: PART THUMBNAILS. One small hidden renderer draws a still picture of a part (its pieces, from the same
+// cached files the Showroom loads) for the Mod shop's part tiles, one at a time; a wheel file shows its front left wheel
+export class Thumbs {
+  constructor(size = 96) {
+    this.cache = new Map(); this.chain = Promise.resolve();
+    const r = this.renderer = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power'});
+    r.setPixelRatio(1); r.setSize(size, size, false);
+    r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+    this.scene = new THREE.Scene();
+    const pm = new THREE.PMREMGenerator(r), room = new RoomEnvironment();
+    this.scene.environment = pm.fromScene(room, 0.04).texture;
+    room.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); pm.dispose();
+    const k = new THREE.DirectionalLight(0xffffff, 2); k.position.set(2, 4, -3);
+    this.scene.add(k, new THREE.AmbientLight(0xffffff, 0.5));
+    this.camera = new THREE.PerspectiveCamera(30, 1, 0.001, 100);
+    const manager = new THREE.LoadingManager();
+    manager.setURLModifier(u => (/^(blob|data):/.test(u) ? u : 'data:,'));
+    this.loader = new GLTFLoader(manager);
+    this.loader.setMeshoptDecoder(MeshoptDecoder);
+    this.loader.register(parser => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return {name: 'sg_img'}; });
+  }
+  // a picture (data: URL) of the files' pieces together, or null; the same key is drawn once
+  shot(key, srcs) {
+    if (this.cache.has(key)) return this.cache.get(key);
+    const p = this.chain = this.chain.then(() => this.draw(srcs)).catch(() => null);
+    this.cache.set(key, p);
+    return p;
+  }
+  async draw(srcs) {
+    const g = new THREE.Group();
+    try {
+      for (const s of srcs) {
+        const buf = await fetchModel(s);
+        checkGlb(buf, {meshopt: !!s.meshopt});
+        const gl = await new Promise((res, rej) => this.loader.parse(buf, '', res, rej));
+        g.add(gl.scene);
+      }
+      let wheel = false;
+      g.traverse(o => { if (o.isMesh && /@wheel_/.test(o.name)) wheel = true; });
+      if (wheel) g.traverse(o => { if (o.isMesh && /@wheel_/.test(o.name) && !/@wheel_lf/.test(o.name)) o.visible = false; });
+      g.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (/#paint$/.test(m?.name || '') && m.color) m.color.set('#9aa3ad'); });
+      g.updateMatrixWorld(true);
+      const box = new THREE.Box3();
+      g.traverse(o => { if (o.isMesh && o.visible) box.expandByObject(o, true); });
+      if (box.isEmpty()) return null;
+      const c = box.getCenter(new THREE.Vector3()), rad = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.02);
+      const dir = new THREE.Vector3(wheel ? -1 : -0.75, 0.45, wheel ? -0.15 : -1).normalize();
+      this.camera.near = rad / 50; this.camera.far = rad * 50; this.camera.updateProjectionMatrix();
+      this.camera.position.copy(c).addScaledVector(dir, rad / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05);
+      this.camera.lookAt(c);
+      this.scene.add(g);
+      this.renderer.render(this.scene, this.camera);
+      return this.renderer.domElement.toDataURL('image/png');
+    } finally { this.scene.remove(g); disposeTree(g); }
   }
 }
