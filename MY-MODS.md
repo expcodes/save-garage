@@ -1,6 +1,6 @@
 # Save Garage: My Mods edition
 
-A modified copy of [Save Garage](https://github.com/NotHGM/save-garage) 1.54.0 by NotHGM, with one big extra:
+A modified copy of [Save Garage](https://github.com/NotHGM/save-garage) 1.55.0 by NotHGM, with one big extra:
 **put parts from any GTA VI vehicle on your own car**, see it in 3D first, and write it into your save.
 It is not the official Save Garage; NotHGM does not make, check or support it. Everything added is marked
 **My Mods** in the app.
@@ -19,7 +19,8 @@ update would replace it and remove My Mods.
 
 1. **Get your save** the normal way (Download page, from your PS5). Park the car you want to change in a garage
    first: only parked cars can be written.
-2. Open **Garage**, pick your car, open its **Mod shop**. The **Workbench** (My Mods) sits beside the 3D view with
+2. Open **Garage** and the **Merge Cars** tab (next to Mod shop), then pick your car. The **Mod shop** tab is Save
+   Garage's own editor, unchanged, including its own "parts from other cars". The **Workbench** (My Mods) sits beside the 3D view with
    tabs: **Quick looks**, **Other cars**, **Own parts**, **Liveries**, **Paint, plate** and **More**. Only the open tab
    scrolls; the 3D view stays in sight.
 3. **Quick looks**: one click for a whole look, sorted by kind (work trucks, police, off-road, fun ...). For example

@@ -1,4 +1,4 @@
-> **This is Save Garage: My Mods edition**, a modified copy of [NotHGM/save-garage](https://github.com/NotHGM/save-garage) 1.54.0 that puts parts from any GTA VI vehicle on your car (3D preview, tow rigs, police kits, rotors, liveries...). Not the official app. **[Download and tutorial: MY-MODS.md](MY-MODS.md)** · The original README follows.
+> **This is Save Garage: My Mods edition**, a modified copy of [NotHGM/save-garage](https://github.com/NotHGM/save-garage) 1.55.0 that puts parts from any GTA VI vehicle on your car (3D preview, tow rigs, police kits, rotors, liveries...). Not the official app. **[Download and tutorial: MY-MODS.md](MY-MODS.md)** · The original README follows.
 
 <h1 align="center">
   <img src="assets/banner.png" alt="Save Garage: edit your GTA VI story save on PS5. No jailbreak." width="100%">
@@ -346,6 +346,15 @@ says so. Paint and window tint are shown only, not written. You can look at ever
 mods needs the Experimental switch at the top of the Garage tab, and is not tested on a PS5 yet.
 
 <p align="center"><img src="assets/screens/garage-mod-shop.gif" alt="The Mod shop on a Chavos XS: a new front bumper, a roof rack, different rims and a blue paint shown on the car at once, each slot marked Will be changed, the car turned to the side and back, then Undo changes to this car" width="88%"></p>
+
+**Parts from other cars** (1.55.0, experimental, not tested on a PS5 yet; keep a backup of your save). Under the Mod
+shop's parts, pick any other car of the game and fit one of its bumpers, spoilers, rims, liveries and other parts on a
+car parked in your garages, shown on the car in 3D. Every part says plainly how likely it is to work: **Fits** (your
+car has that slot and the bone the part is mounted on), **May not show** (your car has the slot, but the part's mount
+isn't known on it, so the game may leave it off) or **Can't be fitted** (your car has no such slot: refused). A part is
+written as the game writes a configuration's part, the word in the car's record in place of the slot's old part, and
+read back; never a tracker, and only in the visible part slots the Mod shop already edits. A slot goes back with the
+Mod shop's own parts or Stock.
 
 ### Liveries
 
