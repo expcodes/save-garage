@@ -6470,7 +6470,10 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 code = str(e) if type(e).__name__ == 'FeatureError' else 'internal'
                 return self._send(400 if code != 'internal' else 500, {'error': code, 'detail': repr(e)[:300]})
-        if path == '/api/mymods/char':                 # MY MODS: character glitches, the kits and model now plus what can be put on (mmchar.py)
+        if path == '/api/mymods/hq':                   # MY MODS: Import 3D models (mmhq.py): the import now, and what ui/mm-hq holds
+            import mmhq
+            return self._send(200, mmhq.status(UI))
+        if path == '/api/mymods/char':                # MY MODS: character glitches, the kits and model now plus what can be put on (mmchar.py)
             q = parse_qs(url.query)
             slot = slot_by_file((q.get('file') or [''])[0]) if STATE['session'] else None
             if not slot:
@@ -6672,6 +6675,15 @@ class H(BaseHTTPRequestHandler):
             path = self.path.split('?')[0]
             if path == '/api/mymods/reload':           # MY MODS: hot reload of changed engine files (no restart)
                 return self._send(200, mymods_reload())
+            if path in ('/api/mymods/hq/ls', '/api/mymods/hq/import'):   # MY MODS: Import 3D models (mmhq.py): one step of its folder picker; bring a folder into ui/mm-hq
+                import mmhq
+                if not ipaddress.ip_address(self.client_address[0]).is_loopback:      # this computer's folders: only from this computer
+                    raise Fail('forbidden')
+                folder = body.get('path') if isinstance(body, dict) else ''
+                try:
+                    return self._send(200, mmhq.ls(str(folder or '')) if path.endswith('/ls') else mmhq.start(folder, UI))
+                except mmhq.ImportError_ as e:
+                    raise Fail(str(e))
             if path == '/api/drafts':                  # one save's unsaved edits kept ({key, draft}), or dropped (draft null)
                 if not isinstance(body, dict) or body.get('key') not in draft_keys():
                     raise Fail('bad_slot')       # only a save open now: a draft never lands on another save

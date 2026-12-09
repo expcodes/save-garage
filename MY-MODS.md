@@ -9,6 +9,23 @@ It is not the official Save Garage; NotHGM does not make, check or support it. E
 parts and police kits on other cars. Liveries from other cars have not been
 tested in game yet.
 
+## New in 1.56.0 My Mods, update 3
+
+- **Import 3D models**: a new button at the top of Car Editor Studio. Pick a folder or a `.zip` of high-quality 3D
+  car files on your PC, for example `mm-hq.zip` in your Downloads. The studio switches to the full version at once,
+  with no restart. While none are imported, a window in the middle of the studio says so and takes you there.
+- The picker shows what it found before you import, and the result lists what came in: cars, parts, rims, tyres,
+  plates and textures. Importing again adds to what is already there. A full set of 184 cars (a 1.9 GB zip) took
+  about 20 seconds in testing.
+- With the 3D models imported, the studio's 3D quality starts on **High** until you pick another one.
+- **Handling from other cars** (experimental, Car tab): steering angle, grip and drag, tyre grip type, engine
+  upgrade, extra torque, air intake, turbo and supercharger, brakes, ride height and suspension setups, borrowed
+  from the few cars that have them. Every list and option has a plain name and a line that says what it changes.
+  You pick from the game's own options: a save can't hold a number of your own. Only the steering angle is tested
+  in game on another car.
+- **Ready-made presets** (Presets tab): "Carbon like the game's Elegy" and "Tight turning (steering angle +1.31)".
+  Experimental.
+
 ## New in 1.56.0 My Mods, update 2
 
 - The **Merge Cars** tab is now called **Car Editor Studio**. Closing it goes back to Your garages; the old Workbench
@@ -39,9 +56,10 @@ tested in game yet.
 - Numbered option lists are sorted by value; carbon weaves have short names.
 - Pending merges from the 1.55 build move over when the save is opened.
 
-Fitment, the full option lists, custom presets, share codes and the Merge tab inside the studio need the optional
-high-quality car files in `ui/mm-hq`, which are **not part of this download**. Without them the studio shows the
-basic car view with the one-click looks and the Workbench.
+Fitment, handling, the full option lists and rims, custom presets, share codes and the Merge tab inside the studio
+need the high-quality 3D car files, which are **not part of this download**. Bring them in with **Import 3D models**
+at the top of the studio: a folder, or a zip such as `mm-hq.zip`. Without them the studio shows the basic car view
+with the one-click looks and the Workbench.
 
 ## Download
 
@@ -93,7 +111,8 @@ update would replace it and remove My Mods.
 
 `engine/garage.py` (part swaps, parked cars from street records editable),
 `engine/app.py` (reload without restart, original-save lookup for Start fresh, reopen last download, updates off),
-`ui/app.js`, `ui/garage3d.js`, `ui/viewer3d.js`, `ui/styles.css` (the panel, presets, 3D preview, slot names).
+`engine/mmhq.py` (Import 3D models: brings a folder or zip of car files into `ui/mm-hq` and indexes it),
+`ui/app.js`, `ui/garage3d.js`, `ui/viewer3d.js`, `ui/styles.css`, `ui/mm-studio.css` (the panel, the studio, presets, 3D preview, slot names).
 
 Licence: GPL-3.0 with the additional terms in [NOTICE](NOTICE), as the original. GTA VI artwork is © Rockstar
 Games / Take-Two Interactive and not covered by the GPL. Not made, approved or endorsed by Rockstar Games,
