@@ -198,4 +198,12 @@ body.st-open #mm-refresh:hover { background: rgba(255, 255, 255, .07); }
 .st-pre-f input { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid var(--st-line-hi); border-radius: 0; background: rgba(255, 255, 255, .03); color: var(--st-text); font: inherit; font-size: 12.5px; outline: none; }
 .st-pre-f input:focus { border-color: rgba(255, 255, 255, .45); }
 .st-pre-b { display: flex; gap: 4px; flex: none; }
-.st-pre-code { grid-column: 1 / -1; width: 100%; margin: 4px 0 8px; padding: 6px 8px; border: 1px solid var(--st-line-hi); border-radius: 0; background: rgba(0, 0, 0, .35); color: var(--st-text); font: 11px/1.4 ui-monospace, Consolas, monospace; resize: vertical; word-break: break-all; }
+.st-pre-code { grid-column: 1 / -1; width: 100%; margin: 4px 0 8px; padding: 6px 8px; border: 1px solid var(--st-line-hi); border-radius: 0; background: rgba(0, 0, 0, .35); color: var(--st-text); font: 11px/1.4 ui-monospace, Consolas, monospace; resize: vertical; word-break: break-all; flex: none; min-height: 46px; box-sizing: border-box; }
+
+.st-no3d { display: block; font-size: 10px; font-weight: 500; color: var(--st-faint); letter-spacing: 0; text-transform: none; }
+
+.st-cams .st-solo { width: auto; padding: 0 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.st-cams .st-solo[aria-pressed="true"] { background: var(--st-accent, #f59e0b); color: #111; }
+.st-view .mm-pick { z-index: 30; }
+
+.st-basic { position: absolute; right: 10px; bottom: 10px; margin: 0; padding: 6px 10px; font-size: 11px; color: var(--st-dim); background: rgba(14, 15, 20, .86); border: 1px solid var(--st-line); z-index: 2; }

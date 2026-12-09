@@ -9,6 +9,21 @@ It is not the official Save Garage; NotHGM does not make, check or support it. E
 parts and police kits on other cars. Liveries from other cars have not been
 tested in game yet.
 
+## New in 1.56.0 My Mods, update 2
+
+- The **Merge Cars** tab is now called **Car Editor Studio**. Closing it goes back to Your garages; the old Workbench
+  is one link under its **More** tab.
+- Scroll wheel zooms the editor's 3D view. **Parts only** hides your car; click a part from another car to take it off.
+- One-click looks (police car, cement mixer, tow truck ...) are drawn again: while one is on, the car is shown on the
+  basic model.
+- Share codes are about a third as long (`SGT3.`); older `SGT2.` codes still import. The code box shows the whole code.
+- Rim colours draw on cars that store them as "Paint Type / Specular Colour" (Comet S2 and others).
+- Rows whose options the 3D view can't draw say "not shown in 3D".
+- Presets tab: wheel and window glitches removed; the aircraft liveries became **Glitched tires** (Mammatus only).
+- Fixes: borrowed fitment replaces fitment already in the save; borrowed rim size uses this car's stock rim; "Undo all
+  on this car" keeps what is saved and can be undone; the Share & import tab no longer breaks the Garage page; fitment
+  lists are in one number order; several wrong "drawn / not drawn" labels.
+
 ## New in 1.56.0 My Mods
 
 - Built on official Save Garage 1.56.0.
@@ -38,7 +53,7 @@ update would replace it and remove My Mods.
 
 1. **Get your save** the normal way (Download page, from your PS5). Park the car you want to change in a garage
    first: only parked cars can be written.
-2. Open **Garage** and the **Merge Cars** tab (next to Mod shop), then pick your car. The **Mod shop** tab is Save
+2. Open **Garage** and the **Car Editor Studio** tab (next to Mod shop), then pick your car. For the Workbench described below, open its **More** tab and choose Workbench. The **Mod shop** tab is Save
    Garage's own editor, unchanged, including its own "parts from other cars". The **Workbench** (My Mods) sits beside the 3D view with
    tabs: **Quick looks**, **Other cars**, **Own parts**, **Liveries**, **Paint, plate** and **More**. Only the open tab
    scrolls; the 3D view stays in sight.

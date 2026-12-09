@@ -1490,6 +1490,7 @@ export class Showroom extends Viewer {
       o.userData.sgRole = 'part';
       if (p.asset) o.userData.mmAsset = p.asset;          // its own paint zones (partZoneMaps)
       if (p.rim) o.userData.mmRim = p.rim;                // a rim from the save: sized to the wheel below
+      if (p.from) o.userData.mmHq = {from: p.from, grp: p.grp || ''};   // a merged part: Parts only keeps it, a click picks it
       let at = nodes.get(THREE.PropertyBinding.sanitizeNodeName(String(p.mount || '')));
       if (p.parentMount?.assets?.length) {
         const bone = THREE.PropertyBinding.sanitizeNodeName(String(p.parentMount.bone || p.mount || ''));
@@ -2196,6 +2197,18 @@ export class Showroom extends Viewer {
     const car = this.vehicle?.root;
     this.mmSoloOn = !!on;
     if (!car) return;
+    // the high-quality car: merged parts hang inside the body, so its own meshes are hidden one by one
+    let hq = false;
+    car.traverse(o => { if (o.userData.mmHq) hq = true; });
+    if (hq || car.children.some(o => o.userData.mmSoloHq)) {
+      car.traverse(o => {
+        if (!o.isMesh || this.mmHqOf(o)) return;
+        if (on && o.userData.mmVis === undefined) { o.userData.mmVis = o.visible; o.userData.mmSoloHq = true; }
+        if (o.userData.mmVis !== undefined) { o.visible = on ? false : o.userData.mmVis; if (!on) delete o.userData.mmVis; }
+      });
+      this.render();
+      return;
+    }
     for (const o of car.children) {
       if (o.userData.sgForeign) continue;
       if (o.userData.mmVis === undefined) o.userData.mmVis = o.visible;
@@ -2203,7 +2216,10 @@ export class Showroom extends Viewer {
     }
     this.render();
   }
+  mmHqOf(o) { for (let p = o; p; p = p.parent) if (p.userData?.mmHq) return p; return null; }
   mmPick(x, y) {
+    const raw = this.mmTop(x, y, true), piece = raw && this.mmHqOf(raw);
+    if (piece) return {hq: piece.userData.mmHq};
     const o = this.mmTop(x, y);
     if (!o) return null;
     if (o.userData.sgForeign) return {mm: o.userData.mm};
@@ -2211,8 +2227,9 @@ export class Showroom extends Viewer {
   }
   // MY MODS: HOVER. The part from another car under the pointer glows yellow; the car's own parts do not
   mmHover(x, y) {
-    let o = x == null ? null : this.mmTop(x, y);
-    if (o && !o.userData.sgForeign) o = null;
+    const raw = x == null ? null : this.mmTop(x, y, true), piece = raw && this.mmHqOf(raw);
+    let o = piece || (x == null ? null : this.mmTop(x, y));
+    if (o && !piece && !o.userData.sgForeign) o = null;
     if (o === this.mmHov) return;
     const off = this.mmHov;
     if (off) off.traverse(m => { for (const mt of [].concat(m.material || [])) if (mt.userData.mmE) { mt.emissive.copy(mt.userData.mmE); mt.emissiveIntensity = mt.userData.mmI; delete mt.userData.mmE; } });
@@ -2220,7 +2237,7 @@ export class Showroom extends Viewer {
     if (o) o.traverse(m => { if (!m.isMesh) return; for (const mt of [].concat(m.material || [])) if (mt.emissive && !mt.userData.mmE) { mt.userData.mmE = mt.emissive.clone(); mt.userData.mmI = mt.emissiveIntensity; mt.emissive.set(0xffc400); mt.emissiveIntensity = 0.85; } });
     this.render();
   }
-  mmTop(x, y) {
+  mmTop(x, y, raw) {
     const car = this.vehicle?.root;
     if (!car) return null;
     const r = this.renderer.domElement.getBoundingClientRect();
@@ -2249,6 +2266,7 @@ export class Showroom extends Viewer {
     }
     if (!best) return null;
     let o = best.object;
+    if (raw) return o;
     while (o && o.parent !== car) o = o.parent;
     return o || null;
   }
