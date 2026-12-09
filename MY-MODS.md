@@ -1,6 +1,6 @@
 # Save Garage: My Mods edition
 
-A modified copy of [Save Garage](https://github.com/NotHGM/save-garage) 1.55.0 by NotHGM, with one big extra:
+A modified copy of [Save Garage](https://github.com/NotHGM/save-garage) 1.56.0 by NotHGM, with one big extra:
 **put parts from any GTA VI vehicle on your own car**, see it in 3D first, and write it into your save.
 It is not the official Save Garage; NotHGM does not make, check or support it. Everything added is marked
 **My Mods** in the app.
@@ -8,6 +8,25 @@ It is not the official Save Garage; NotHGM does not make, check or support it. E
 **Keep a backup of your save. These edits are experimental.** Tested on a PS5: tow rigs (they really tow), derby
 parts and police kits on other cars. Liveries from other cars have not been
 tested in game yet.
+
+## New in 1.56.0 My Mods
+
+- Built on official Save Garage 1.56.0.
+- **Car Studio**: the **Merge Cars** tab now opens a full-screen 3D editor with a garage background. The Workbench
+  from before is under its **More** tab, now with **Stickers** and **Glitch lab** tabs.
+- **Presets tab**: the one-click looks as on/off buttons; save a car's whole tune under a name, put it on another
+  car, pass it on as a share code and import codes.
+- **Back to factory** for a single car (Car tab).
+- **Fitment from other cars** (experimental): tyre width, tyre radius, rim size, rim offset, wheel spacing and camber
+  borrowed from a car that has them. Tested on a PS5 once: it applies, but front/rear and the largest steps did not
+  match the 3D view.
+- After loading a save, parts that aren't factory are marked and merged parts are listed with **Take off**.
+- Numbered option lists are sorted by value; carbon weaves have short names.
+- Pending merges from the 1.55 build move over when the save is opened.
+
+Fitment, the full option lists, custom presets, share codes and the Merge tab inside the studio need the optional
+high-quality car files in `ui/mm-hq`, which are **not part of this download**. Without them the studio shows the
+basic car view with the one-click looks and the Workbench.
 
 ## Download
 
